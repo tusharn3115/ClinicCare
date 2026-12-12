@@ -3,7 +3,7 @@ import BreadCrumbs from "../../components/Common/BreadCrumbs";
 const AdminDashboard = () => {
   return (
     <>
-     <BreadCrumbs currentPath="Dashboard"/>
+      <BreadCrumbs currentPath="Dashboard" />
     </>
   );
 };

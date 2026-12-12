@@ -1,102 +1,201 @@
-import { useState } from "react";
-import logo from "../../assets/newLogo.png";
-import { NavLink, useNavigate } from "react-router-dom";
-import { GiHamburgerMenu } from "react-icons/gi";
-import { BsCalendarDate } from "react-icons/bs";
-import { FaTimes, FaTwitter, FaInstagram, FaYoutube, FaFacebook } from "react-icons/fa";
-import { getLocalStorage } from "../../Utils/LocalStorage";
-import { showAlert } from "../../redux/Slices/AlertToggleState";
-import { useDispatch } from "react-redux";
+import React, { useState } from "react";
+import { NavLink, Link, useNavigate } from "react-router-dom";
+import {
+  FaUserMd,
+  FaCalendarCheck,
+  FaBars,
+  FaTimes,
+  FaUserCircle,
+  FaSignOutAlt,
+} from "react-icons/fa";
+import ClinicCareLogo from "./ClinicCareLogo";
+import LogoutModal from "./LogoutModal";
+import { getLocalStorage, removeLocalStorage } from "../../Utils/LocalStorage";
 
 const Header = () => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const role = getLocalStorage('role')
-  const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+
+  const token = getLocalStorage("token");
+  const role = getLocalStorage("role");
+  const isUserLoggedIn = Boolean(token);
+
+  const getAccountRoute = () => {
+    if (role === "doctor") return "/doctor/dashboard";
+    if (role === "admin") return "/admin/dashboard";
+    return "/user/user-general-details";
   };
-  const logOut = () => {
-    localStorage.clear();
-    dispatch(showAlert({ message: `${role} has logged out successfully`, type: "blue" }));
+
+  const handleConfirmLogout = () => {
+    removeLocalStorage("token");
+    removeLocalStorage("role");
+    removeLocalStorage("user");
+    setShowLogoutModal(false);
     navigate("/auth/login");
-  }
+  };
+
+  const navLinks = [
+    { name: "Home", path: "/" },
+    { name: "Our Doctors", path: "/our-doctors" },
+    { name: "Book Appointment", path: "/book-appointment" },
+    { name: "Find Clinics", path: "/near-by-clinic" },
+    { name: "About Us", path: "/about-us" },
+  ];
+
   return (
-    <div className="head h-20 w-full flex py-2 px-4 items-center shadow-md font-semibold relative bg-white">
-      <div className="left w-[270px] flex items-center mb-2 cursor-pointer overflow-hidden" onClick={() => navigate('/')}>
-        <img src={logo} alt="Logo" className="w-96 ml-2" />
-      </div>
-      <GiHamburgerMenu
-        onClick={toggleSidebar}
-        className="text-[#004BAA] ml-8 text-2xl cursor-pointer transition-transform hover:scale-110"
-      />
+    <>
+      <header className="sticky top-0 z-40 w-full bg-white border-b border-gray-200 shadow-sm">
+        <div className="max-w-7xl mx-auto px-6 sm:px-4">
+          <div className="flex items-center justify-between h-20">
+            {/* 1. ClinicCare Logo */}
+            <div className="flex-shrink-0 flex items-center">
+              <ClinicCareLogo showTagline={true} />
+            </div>
 
-      {/* Center Navigation */}
-      <div className="center flex-grow flex justify-center space-x-10">
-        <NavLink to="/our-doctors" className="text-black transition-colors duration-300 hover:text-[#004AAD] border-r-2 border-black-400 pr-8" >
-          Our Doctors
-        </NavLink>
-        <NavLink to="/near-by-clinic" className="text-black transition-colors duration-300 hover:text-[#004AAD] border-r-2 border-black-400 pr-8" >
-          Find A Clinic
-        </NavLink>
-        <NavLink to="/about" className="text-black transition-colors duration-300 hover:text-[#004AAD] border-r-2 border-black-400 pr-8" >
-          Membership Plan
-        </NavLink>
-        <NavLink to="/contact" className="text-black transition-colors duration-300 hover:text-[#004AAD] border-r-2 border-black-400 pr-8" >
-          Contact
-        </NavLink>
-        <NavLink to="/bookappointment" className="text-black transition-colors duration-300 hover:text-[#004AAD]" >
-          Patient Safety
-        </NavLink>
-      </div>
+            {/* 2. Desktop Navigation Links */}
+            <nav className="flex items-center space-x-2 lg:space-x-4 sm:hidden">
+              {navLinks.map((link) => (
+                <NavLink
+                  key={link.path}
+                  to={link.path}
+                  className={({ isActive }) =>
+                    `px-3.5 py-2 rounded-xl text-sm font-semibold transition-all duration-150 ${
+                      isActive
+                        ? "text-blue-600 bg-blue-50 font-bold border border-blue-100"
+                        : "text-gray-700 hover:text-blue-600 hover:bg-slate-50"
+                    }`
+                  }
+                >
+                  {link.name}
+                </NavLink>
+              ))}
+            </nav>
 
-      {/* Right Button */}
-      <div className="right flex items-center">
-        <button className="flex items-center rounded overflow-hidden mr-16" onClick={() => navigate('/book-appointment')}>
-          <span className="bg-[#4CC6DD] p-3 flex items-center justify-center">
-            <BsCalendarDate className="text-white text-2xl" />
-          </span>
-          <span className="bg-[#0148B1] text-white px-2 py-1 flex flex-col items-start text-sm">
-            Book An
-            <span>Appointment</span>
-          </span>
-        </button>
-      </div>
+            {/* 3. Right Action Buttons (Desktop / Laptop) */}
+            <div className="flex items-center gap-3 sm:hidden">
+              {isUserLoggedIn ? (
+                <div className="flex items-center gap-2.5">
+                  <Link
+                    to={getAccountRoute()}
+                    className="inline-flex items-center gap-1.5 text-sm font-bold text-gray-700 bg-slate-100 hover:bg-slate-200 px-4 py-2.5 rounded-xl border border-gray-200 transition-colors shadow-xs"
+                  >
+                    <FaUserCircle className="text-blue-600 text-base" />
+                    <span>My Account</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setShowLogoutModal(true)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 p-2.5 rounded-xl border border-rose-100 transition-colors cursor-pointer"
+                    title="Sign Out"
+                  >
+                    <FaSignOutAlt />
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  to="/auth/login"
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 px-4 py-2.5 rounded-xl border border-slate-200 hover:border-blue-200 transition-all shadow-xs"
+                >
+                  <FaUserCircle className="text-blue-600 text-base" />
+                  <span>Sign In</span>
+                </Link>
+              )}
 
-      {/* Sidebar Menu */}
-      <div className={`fixed top-0 left-0 h-full bg-white w-72 p-6 shadow-lg transform ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"} transition-transform duration-300 ease-in-out z-50`}>
-        <FaTimes onClick={toggleSidebar} className="text-black text-2xl cursor-pointer absolute top-4 right-4 hover:text-red-600 transition-colors" />
-        <div className="flex flex-col items-start">
-          <img src={logo} alt="Logo" className="w-72" />
-          <h2 className="text-2xl font-semibold mb-7 border-b pb-2 w-full">Contact</h2>
-          <p className="text-sm mb-1">+1 234 567 890</p>
-          <p className="text-sm mb-10 border-b pb-6 w-full">+1 098 765 432</p>
+              <Link
+                to="/book-appointment"
+                className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
+              >
+                <FaCalendarCheck className="text-sm" />
+                <span>Book Appointment</span>
+              </Link>
+            </div>
 
-          <NavLink to="/about" className="text-[#004AAD] text-xl transition-colors duration-300 hover:text-[#4CC6DD] mb-4">
-            About Us
-          </NavLink>
-          <NavLink to="/our-doctors" className="text-[#004AAD] text-xl transition-colors duration-300 hover:text-[#4CC6DD] mb-4">
-            Our Doctors
-          </NavLink>
-          <NavLink to="/book-appointment" className="text-[#004AAD] text-xl transition-colors duration-300 hover:text-[#4CC6DD] mb-4">
-            Book Appointment
-          </NavLink>
-          {(getLocalStorage('token') ? <>  <NavLink onClick={() => logOut()} className="text-[#004AAD] text-xl transition-colors duration-300 hover:text-[#4CC6DD] mb-12">
-            Logout
-          </NavLink></> : <>  <NavLink to="/auth/login" className="text-[#004AAD] text-xl transition-colors duration-300 hover:text-[#4CC6DD] mb-12">
-            Login
-          </NavLink></>)}
-
-
-          <div className="flex space-x-4 mt-auto">
-            <FaTwitter className="text-[#1DA1F2] text-3xl cursor-pointer hover:scale-110 transition-transform" />
-            <FaInstagram className="text-[#C13584] text-3xl cursor-pointer hover:scale-110 transition-transform" />
-            <FaYoutube className="text-[#FF0000] text-3xl cursor-pointer hover:scale-110 transition-transform" />
-            <FaFacebook className="text-[#1877F2] text-3xl cursor-pointer hover:scale-110 transition-transform" />
+            {/* 4. Mobile Only Hamburger Button */}
+            <div className="hidden sm:flex items-center">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2.5 rounded-xl bg-slate-50 border border-gray-200 text-gray-700 hover:text-blue-600 focus:outline-none cursor-pointer"
+                aria-label="Toggle mobile menu"
+              >
+                {mobileMenuOpen ? <FaTimes className="text-lg" /> : <FaBars className="text-lg" />}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+
+        {/* 5. Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div className="hidden sm:block border-t border-gray-200 bg-white px-4 pt-3 pb-6 space-y-2 shadow-lg">
+            {navLinks.map((link) => (
+              <NavLink
+                key={link.path}
+                to={link.path}
+                onClick={() => setMobileMenuOpen(false)}
+                className={({ isActive }) =>
+                  `block px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+                    isActive
+                      ? "text-blue-600 bg-blue-50 font-bold"
+                      : "text-gray-700 hover:bg-slate-50"
+                  }`
+                }
+              >
+                {link.name}
+              </NavLink>
+            ))}
+
+            <div className="pt-3 border-t border-gray-100 flex flex-col gap-2">
+              {isUserLoggedIn ? (
+                <div className="flex items-center justify-between gap-2">
+                  <Link
+                    to={getAccountRoute()}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex-1 text-center py-2.5 bg-slate-100 text-gray-800 rounded-xl text-xs font-bold border border-gray-200"
+                  >
+                    My Account
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setShowLogoutModal(true);
+                    }}
+                    className="py-2.5 px-4 bg-rose-50 text-rose-600 rounded-xl text-xs font-bold border border-rose-100"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  to="/auth/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center justify-center gap-2 text-center py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold border border-slate-200"
+                >
+                  <FaUserCircle className="text-blue-600 text-sm" />
+                  <span>Sign In</span>
+                </Link>
+              )}
+
+              <Link
+                to="/book-appointment"
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-center py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold shadow-sm"
+              >
+                Book Appointment
+              </Link>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Logout Confirmation Modal */}
+      <LogoutModal
+        isOpen={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        onConfirm={handleConfirmLogout}
+      />
+    </>
   );
 };
 

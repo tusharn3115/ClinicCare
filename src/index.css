@@ -7,6 +7,15 @@ body {
   font-family: "Poppins", sans-serif;
 }
 
+/* Hide scrollbar utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* admin dashboard side navbar */
 .leftnav:hover .icon {
   color: #116aef;
@@ -42,6 +51,7 @@ input::-webkit-inner-spin-button {
   0% {
     transform: rotate(0deg);
   }
+
   100% {
     transform: rotate(360deg);
   }
@@ -97,9 +107,11 @@ h1 {
 }
 
 .safety-card p {
-  font-size: 1em; /* Smaller description font size */
+  font-size: 1em;
+  /* Smaller description font size */
   color: #555;
-  line-height: 1.4; /* Slightly tighter line height */
+  line-height: 1.4;
+  /* Slightly tighter line height */
 }
 
 .doctor-card {
@@ -129,6 +141,7 @@ h1 {
   height: 100%;
   object-fit: cover;
 }
+
 .reviewCardSwiper img {
   display: block;
   width: 50px !important;

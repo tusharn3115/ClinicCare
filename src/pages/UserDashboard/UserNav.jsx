@@ -1,25 +1,23 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React from "react";
+import { NavLink } from "react-router-dom";
 
-const UserNav = ({ link, title, icons }) => {
-    return (
-        <Link
-            to={link}
-            className="leftnav cursor-pointer text-black hover:bg-[#E9F2FF] transition-colors duration-300 pl-4 pr-2 py-3 flex items-center justify-between text-lg font-normal"
-        >
-            {/* Icon */}
-            <div className='flex items-center flex-1 gap-2'>
-                <div className="h-10 w-10 rounded-md bg-[#E9F2FF] flex items-center justify-center">
-                    {icons}
-                </div>
-
-                {/* Title */}
-                <div>
-                    {title}
-                </div>
-            </div>
-        </Link>
-    );
+const UserNav = ({ link, title, icon }) => {
+  return (
+    <NavLink
+      to={link}
+      end={link === "/user/user-general-details"}
+      className={({ isActive }) =>
+        `flex items-center gap-3.5 px-4 py-3 rounded-2xl text-xs font-bold transition-all duration-150 ${
+          isActive
+            ? "bg-blue-600 text-white shadow-sm"
+            : "text-slate-600 hover:text-blue-600 hover:bg-slate-50 font-semibold"
+        }`
+      }
+    >
+      <span className="text-base flex-shrink-0">{icon}</span>
+      <span className="truncate">{title}</span>
+    </NavLink>
+  );
 };
 
 export default UserNav;

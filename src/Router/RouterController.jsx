@@ -78,9 +78,32 @@ import UserQuickNavigate from "../components/UserQuickNavigate";
 import PatientList from "../pages/Doctor/Patients/PatientList";
 import ViewPatientsDetails from "../pages/Doctor/Patients/ViewPatientDetails";
 import PaymentVerificationPage from "../pages/Doctor/Patients/PaymentVerificationPage";
+import AboutUs from "../pages/Client/AboutUs";
 import NearByClinic from "../pages/Client/NearByClinic";
 
 const router = createBrowserRouter([
+  {
+    path: "/about-us",
+    element: (
+      <>
+        <UserLayout>
+          <AboutUs />
+          <UserQuickNavigate />
+        </UserLayout>
+      </>
+    ),
+  },
+  {
+    path: "/about",
+    element: (
+      <>
+        <UserLayout>
+          <AboutUs />
+          <UserQuickNavigate />
+        </UserLayout>
+      </>
+    ),
+  },
   {
     path: "/",
     element: (
@@ -90,14 +113,14 @@ const router = createBrowserRouter([
       </>
     ),
   },
-  // {
-  //   path: "/create-admin",
-  //   element: (
-  //     <UserLayout>
-  //       <AdminCreate />
-  //     </UserLayout>
-  //   ),
-  // },
+  {
+    path: "/create-admin",
+    element: (
+      <UserLayout>
+        <AdminCreate />
+      </UserLayout>
+    ),
+  },
 
   {
     path: "/show-ratings/:doctorId",
@@ -200,6 +223,22 @@ const router = createBrowserRouter([
         ),
       },
 
+      {
+        path: "",
+        element: (
+          <DashboardLayout>
+            <UserGeneralDetails />
+          </DashboardLayout>
+        ),
+      },
+      {
+        path: "profile",
+        element: (
+          <DashboardLayout>
+            <UserGeneralDetails />
+          </DashboardLayout>
+        ),
+      },
       {
         path: "user-general-details",
         element: (

@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
-import { BsCalendarDateFill } from "react-icons/bs";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import {
+  FaSearch,
+  FaCalendarAlt,
+  FaFileDownload,
+  FaFilter,
+  FaEye,
+  FaReceipt,
+} from "react-icons/fa";
+import { MdOutlineHistory, MdVerified } from "react-icons/md";
 import { hideLoader, showLoader } from "../../redux/Slices/LoaderState";
 import { showAlert } from "../../redux/Slices/AlertToggleState";
 import {
@@ -10,32 +18,35 @@ import {
   searchUserAllAppointmentsApi,
 } from "../../Utils/services/apis/User/AppointmentApi";
 import { useDispatch } from "react-redux";
-import { GenerateAppointmentPdf, GenerateTreatmentReportUserPdf } from "../../components/PDF/GenerateTreatmentPdf";
+import {
+  GenerateAppointmentPdf,
+  GenerateTreatmentReportUserPdf,
+} from "../../components/PDF/GenerateTreatmentPdf";
 
 const AllAppointments = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+
   const [searchParams, setSearchParams] = useState({
     appointmentNumber: "",
     txnId: "",
     appointmentDate: "",
     status: "",
   });
+
   const queryParams = new URLSearchParams(location.search);
   const [limit, setLimit] = useState(parseInt(queryParams.get("limit"), 10) || 10);
   const [appointments, setAppointments] = useState([]);
-  const [hashMore, setHashMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
 
   const dataFetch = async (limitParam) => {
     try {
       dispatch(showLoader());
       const currentLimit = limitParam || limit;
-
-
       const res = await getAllAppointmentsActiveUserApi(currentLimit);
-      if (res.status) {
-        setHashMore(res?.hasMore);
+      if (res?.status && res?.appointments) {
+        setHasMore(res.hasMore);
         setAppointments(res.appointments);
       } else {
         setAppointments([]);
@@ -73,12 +84,14 @@ const AllAppointments = () => {
     try {
       dispatch(showLoader());
       const res = await downloadAppointmentPdfDataApi(appointmentId);
-      GenerateAppointmentPdf(res.data);
+      if (res?.data) {
+        GenerateAppointmentPdf(res.data);
+      }
     } catch (error) {
       console.error(error);
       dispatch(
         showAlert({
-          message: error?.response?.data?.message,
+          message: error?.response?.data?.message || "Error generating slip PDF",
           type: "failed",
         })
       );
@@ -91,12 +104,14 @@ const AllAppointments = () => {
     try {
       dispatch(showLoader());
       const res = await downloadReportPdfDataApi(appointmentId);
-      GenerateTreatmentReportUserPdf(res.data);
+      if (res?.data) {
+        GenerateTreatmentReportUserPdf(res.data);
+      }
     } catch (error) {
       console.error(error);
       dispatch(
         showAlert({
-          message: error?.response?.data?.message,
+          message: error?.response?.data?.message || "Error generating report PDF",
           type: "failed",
         })
       );
@@ -105,15 +120,10 @@ const AllAppointments = () => {
     }
   };
 
-
   const searchFetch = useCallback(async () => {
     try {
       dispatch(showLoader());
-      // Destructure searchParams correctly
-      const { appointmentNumber, txnId, appointmentDate, status } =
-        searchParams;
-
-      // Call the API function with the current search parameters
+      const { appointmentNumber, txnId, appointmentDate, status } = searchParams;
       const res = await searchUserAllAppointmentsApi(
         appointmentNumber,
         txnId,
@@ -121,8 +131,8 @@ const AllAppointments = () => {
         status
       );
 
-      if (res?.status) {
-        setHashMore(res.hasMore);
+      if (res?.status && res?.data) {
+        setHasMore(res.hasMore);
         setAppointments(res.data);
       }
     } catch (error) {
@@ -130,7 +140,8 @@ const AllAppointments = () => {
     } finally {
       dispatch(hideLoader());
     }
-  }, [dispatch, limit, searchParams]);
+  }, [dispatch, searchParams]);
+
   const handleSearchChange = (e) => {
     setSearchParams({
       ...searchParams,
@@ -138,173 +149,231 @@ const AllAppointments = () => {
     });
   };
 
-  const handleSearch = () => {
-    searchFetch();
-  };
   return (
-    <>
-      {/* Search Input */}
-      <div className="mt-16 mb-7 flex space-x-4">
-        <input
-          type="text"
-          placeholder="Appointment Number ..."
-          className="border border-black-300 rounded-md px-3 py-1 w-full"
-          name="appointmentNumber"
-          value={searchParams.appointmentNumber}
-          onChange={handleSearchChange}
-        />
+    <div className="space-y-6">
+      {/* Search & Filter Bar */}
+      <div className="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm space-y-4">
+        <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+          <FaFilter className="text-blue-600" /> Filter Past &amp; Upcoming Records
+        </div>
 
-        <input
-          type="text"
-          placeholder="Transaction Id..."
-          className="border border-black-300 rounded-md px-3 py-2 w-full"
-          name="txnId"
-          value={searchParams.txnId}
-          onChange={handleSearchChange}
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <input
+            type="text"
+            placeholder="Appointment ID..."
+            name="appointmentNumber"
+            value={searchParams.appointmentNumber}
+            onChange={handleSearchChange}
+            className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+          />
 
-        <input
-          type="date"
-          placeholder="Appointment Date..."
-          className="border border-black-300 rounded-md px-3 py-2 w-full"
-          name="appointmentDate"
-          value={searchParams.appointmentDate}
-          onChange={handleSearchChange}
-        />
-        <select
-          className="border border-black-300 rounded-md px-3 py-2 w-full"
-          name="status"
-          value={searchParams.status}
-          onChange={handleSearchChange}>
-          <option value="">select status</option>
-          <option value="pending">Pending</option>
-          <option value="completed">Completed</option>
-          <option value="rejected">Rejected</option>
-        </select>
+          <input
+            type="text"
+            placeholder="Transaction ID..."
+            name="txnId"
+            value={searchParams.txnId}
+            onChange={handleSearchChange}
+            className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+          />
 
-        <div className="btn">
-          <button
-            className="rounded bg-[#116AEF] px-7 py-2 text-white"
-            onClick={handleSearch}
+          <input
+            type="date"
+            name="appointmentDate"
+            value={searchParams.appointmentDate}
+            onChange={handleSearchChange}
+            className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+          />
+
+          <select
+            name="status"
+            value={searchParams.status}
+            onChange={handleSearchChange}
+            className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors cursor-pointer"
           >
-            Search
+            <option value="">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="completed">Completed</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+
+        <div className="flex justify-end pt-1">
+          <button
+            type="button"
+            onClick={searchFetch}
+            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer"
+          >
+            <FaSearch className="text-[11px]" />
+            <span>Search Records</span>
           </button>
         </div>
       </div>
 
-      {/* Heading */}
-      <h1 className="text-2xl font-semibold mt-7 mb-6 flex items-center gap-3 text-black-800">
-        All Appointments <BsCalendarDateFill />
-      </h1>
-
+      {/* Appointments List / Table */}
       {appointments.length === 0 ? (
-        // No appointments scenario
-        <div className="text-center mt-10">
-          <p className="text-lg text-black-600">No appointments found.</p>
-
+        <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center shadow-sm">
+          <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mx-auto mb-4 border border-blue-100">
+            <MdOutlineHistory />
+          </div>
+          <h3 className="text-lg font-bold text-slate-900">
+            No Appointment Records Found
+          </h3>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
+            No medical appointments matched your search query or filters.
+          </p>
         </div>
       ) : (
-        // Show appointments in a table
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse border border-black-300">
-            <thead>
-              <tr className="text-white bg-gradient-to-r from-blue-500 to-blue-700 border-b font-bold uppercase">
-                <th className="p-4 text-sm tracking-wide">#ID</th>
-                <th className="p-4 text-sm tracking-wide">Doctor Name</th>
-                <th className="p-4 text-sm tracking-wide">Date</th>
-                <th className="p-4 text-sm tracking-wide">Time</th>
-                <th className="p-4 text-sm tracking-wide">Transaction ID</th>
-                <th className="p-4 pr-16 text-sm text-center tracking-wide">Status</th>
-                <th className="p-4 pr-16 text-sm text-center tracking-wide">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {appointments.map((appointment) => (
-                <tr key={appointment.appointmentId} className="border-b border-black-300">
-                  <td className="p-4 text-black-800 text-[0.95rem]">{appointment?.appointmentNumber}</td>
-                  <td className="p-4 flex items-center gap-3">
-                    <Link to={`/doctor-details/${appointment?.doctor?.doctorId}`}>
-                      <img
-                        src={appointment?.doctor?.profileUrl}
-                        alt={appointment?.doctorName}
-                        className="w-12 h-12 rounded-md"
-                      />
-                    </Link>
-                    <Link to={`/doctor-details/${appointment?.doctor?.doctorId}`}>
-                      <span className="font-medium text-black-700 text-[0.95rem]">
-                        {appointment?.doctor?.name}
-                      </span>
-                    </Link>
-                  </td>
-                  <td className="p-4 text-black-600 text-[0.95rem]">{appointment?.appointmentDate}</td>
-                  <td className="p-4 text-black-600 text-[0.95rem]">{appointment?.appointmentTime}</td>
-                  <td className="p-4 text-black-600 text-[0.95rem]">{appointment?.txnId}</td>
-                  <td className="p-4 text-black-600 text-[0.95rem]">
-                    <div
-                      className={`px-3 py-1 rounded-md text-center text-white ${appointment?.appointmentStatus === "completed"
-                        ? "bg-success"
-                        : appointment?.appointmentStatus === "rejected"
-                          ? "bg-danger"
-                          : appointment?.appointmentStatus === "pending"
-                            ? "bg-warning"
-                            : ""
-                        }`}
-                    >
-                      {appointment?.appointmentStatus}
-                    </div>
-                  </td>
-                  <td className="p-4">
-                    <div className="flex items-center gap-2">
-                      {appointment?.appointmentStatus === "pending" ? (
-                        <button
-                          className="bg-blue-600 text-white font-medium px-3 py-2 text-sm rounded-md hover:bg-blue-700"
-                          onClick={() => downloadAppointmentDocPdf(appointment?.appointmentId)}
-                        >
-                          Download Appointment
-                        </button>
-                      ) : (
-                        <>
-                          {(appointment?.appointmentStatus !== "rejected") ? <Link to={`/user/user-appointment-details/${appointment?.patientTreatmentId}`}>
-
-                            <button
-                              className="bg-blue-600 text-white font-medium px-3 py-2 text-sm rounded-md hover:bg-blue-700"
-
-                            >
-                              View
-                            </button>
-                          </Link>
-                            : <Link to={`/user/user-reject-details/${appointment?.appointmentId}`}><button
-                              className="bg-blue-600 text-white font-medium px-3 py-2 text-sm rounded-md hover:bg-blue-700"
-
-                            >
-                              View
-                            </button></Link>}
-
-                          {(appointment?.appointmentStatus !== "rejected") && <button
-                            className="bg-blue-600 text-white font-medium px-3 py-2 text-sm rounded-md hover:bg-blue-700"
-                            onClick={() => downloadReportDocPdf(appointment?.appointmentId)}
-                          >
-                            View Report
-                          </button>}
-                        </>
-                      )}
-                    </div>
-                  </td>
+        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th className="p-4 pl-6">ID &amp; Doctor</th>
+                  <th className="p-4">Date &amp; Time</th>
+                  <th className="p-4">Transaction ID</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4 pr-6 text-right">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {(hashMore) && <>
-            <div className="flex items-center justify-center mt-4">
-              <button className="text-white px-5 py-1 bg-[#034EB0] rounded-lg" onClick={() => loadMoreData()}>Load More</button>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-xs">
+                {appointments.map((appointment) => {
+                  const isCompleted = appointment?.appointmentStatus === "completed";
+                  const isPending = appointment?.appointmentStatus === "pending";
+                  const isRejected = appointment?.appointmentStatus === "rejected";
+
+                  return (
+                    <tr
+                      key={appointment.appointmentId}
+                      className="hover:bg-slate-50/60 transition-colors"
+                    >
+                      {/* ID & Doctor */}
+                      <td className="p-4 pl-6">
+                        <div className="flex items-center gap-3">
+                          <Link
+                            to={`/doctor-details/${appointment?.doctor?.doctorId}`}
+                            className="flex-shrink-0"
+                          >
+                            <img
+                              src={
+                                appointment?.doctor?.profileUrl ||
+                                "https://images.pexels.com/photos/8376277/pexels-photo-8376277.jpeg?auto=compress&cs=tinysrgb&w=300"
+                              }
+                              alt={appointment?.doctorName || "Doctor"}
+                              className="w-10 h-10 rounded-xl object-cover border border-slate-200"
+                            />
+                          </Link>
+                          <div>
+                            <span className="text-[10px] font-mono text-slate-400 block font-bold">
+                              #{appointment?.appointmentNumber || appointment?.appointmentId?.slice(-6)}
+                            </span>
+                            <Link
+                              to={`/doctor-details/${appointment?.doctor?.doctorId}`}
+                              className="font-bold text-slate-900 hover:text-blue-600 transition-colors block line-clamp-1"
+                            >
+                              Dr. {appointment?.doctor?.name || "Consultant"}
+                            </Link>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Date & Time */}
+                      <td className="p-4">
+                        <span className="font-semibold text-slate-800 block">
+                          {appointment?.appointmentDate}
+                        </span>
+                        <span className="text-[11px] text-blue-600 font-medium block">
+                          {appointment?.appointmentTime}
+                        </span>
+                      </td>
+
+                      {/* Txn ID */}
+                      <td className="p-4 font-mono text-[11px] text-slate-500">
+                        {appointment?.txnId || "UPI-PAYMENT"}
+                      </td>
+
+                      {/* Status */}
+                      <td className="p-4">
+                        <span
+                          className={`inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full capitalize border ${
+                            isCompleted
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : isPending
+                              ? "bg-amber-50 text-amber-700 border-amber-200"
+                              : "bg-rose-50 text-rose-700 border-rose-200"
+                          }`}
+                        >
+                          {appointment?.appointmentStatus || "Active"}
+                        </span>
+                      </td>
+
+                      {/* Actions */}
+                      <td className="p-4 pr-6 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          {isPending ? (
+                            <button
+                              type="button"
+                              onClick={() => downloadAppointmentDocPdf(appointment?.appointmentId)}
+                              className="inline-flex items-center gap-1 bg-slate-50 hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                            >
+                              <FaFileDownload className="text-xs text-blue-600" />
+                              <span>Slip PDF</span>
+                            </button>
+                          ) : (
+                            <>
+                              {!isRejected ? (
+                                <Link
+                                  to={`/user/user-appointment-details/${appointment?.patientTreatmentId}`}
+                                  className="inline-flex items-center gap-1 bg-slate-50 hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold transition-colors"
+                                >
+                                  <FaEye className="text-xs text-blue-600" />
+                                  <span>Details</span>
+                                </Link>
+                              ) : (
+                                <Link
+                                  to={`/user/user-reject-details/${appointment?.appointmentId}`}
+                                  className="inline-flex items-center gap-1 bg-slate-50 hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold transition-colors"
+                                >
+                                  <FaEye className="text-xs text-rose-600" />
+                                  <span>Details</span>
+                                </Link>
+                              )}
+
+                              {!isRejected && (
+                                <button
+                                  type="button"
+                                  onClick={() => downloadReportDocPdf(appointment?.appointmentId)}
+                                  className="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-1.5 rounded-xl border border-blue-100 text-xs font-bold transition-colors cursor-pointer"
+                                >
+                                  <FaFileDownload className="text-xs" />
+                                  <span>Report PDF</span>
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Load More Button */}
+          {hasMore && (
+            <div className="p-4 text-center border-t border-slate-100">
+              <button
+                type="button"
+                onClick={loadMoreData}
+                className="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+              >
+                Load More Records
+              </button>
             </div>
-          </>}
+          )}
         </div>
-
       )}
-
-
-    </>
+    </div>
   );
 };
 

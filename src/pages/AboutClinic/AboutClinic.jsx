@@ -1,462 +1,543 @@
-import { useEffect, useState } from 'react';
-import aboutclinic from "../../../src/assets/About-Clinic.png";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Autoplay } from "swiper/modules";  // Corrected import for Navigation module
-import "swiper/css";
-import "../../../src/index.css"
-import "swiper/css/navigation";
-import { Pagination } from 'swiper/modules';
-import { FaStethoscope, FaHome, FaCity, FaMapMarkedAlt } from "react-icons/fa";
-import { TbMapPinCode } from "react-icons/tb";
-import { FaMapMarkerAlt, FaGraduationCap } from 'react-icons/fa';
-import { FaPhoneAlt } from "react-icons/fa";
-import { FaSearchLocation } from "react-icons/fa";
-import { FaCamera } from "react-icons/fa";
-import CountUp from 'react-countup';
-import { SlCalender } from "react-icons/sl";
-import { getClinicDetailsByIdApi } from '../../Utils/services/apis/CommonApi';
-import { hideLoader, showLoader } from '../../redux/Slices/LoaderState';
-import { showAlert } from '../../redux/Slices/AlertToggleState';
-import { Link, useParams } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
+import React, { useEffect, useState } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import {
+  FaMapMarkerAlt,
+  FaPhoneAlt,
+  FaClock,
+  FaShieldAlt,
+  FaUserMd,
+  FaCalendarCheck,
+  FaDirections,
+  FaChevronLeft,
+  FaStar,
+  FaHospital,
+  FaCheckCircle,
+  FaRegHospital,
+  FaStethoscope,
+} from "react-icons/fa";
+import { MdOutlineMedicalServices, MdOutlineHealthAndSafety, MdVerified } from "react-icons/md";
+import { HiOutlineSparkles, HiOutlineBuildingOffice2 } from "react-icons/hi2";
+import { BsClockHistory, BsTelephone } from "react-icons/bs";
+import { getClinicDetailsByIdApi } from "../../Utils/services/apis/CommonApi";
+import { hideLoader, showLoader } from "../../redux/Slices/LoaderState";
+import { showAlert } from "../../redux/Slices/AlertToggleState";
+import { useDispatch } from "react-redux";
 
-import "swiper/css";
+const clinicAmenities = [
+  { icon: MdOutlineHealthAndSafety, label: "NABH Protocol Sterilization" },
+  { icon: FaStethoscope, label: "Advanced Diagnostics Onsite" },
+  { icon: MdVerified, label: "Certified & Verified Doctors" },
+  { icon: FaCalendarCheck, label: "Online Prior Bookings" },
+];
+
 const AboutClinic = () => {
   const { id } = useParams();
   const dispatch = useDispatch();
-  const [doctor, setDoctor] = useState([])
-  const [clinic, setClinic] = useState([])
-  const [service, setService] = useState([])
-  const [stat, setState] = useState({})
+  const navigate = useNavigate();
 
-  // Fetch data when limit or page changes
-  const dataFetch = async () => {
+  const [clinic, setClinic] = useState(null);
+  const [doctor, setDoctor] = useState(null);
+  const [services, setServices] = useState([]);
+  const [stats, setStats] = useState({});
+  const [selectedPhoto, setSelectedPhoto] = useState(0);
+
+  const fetchClinicData = async () => {
     try {
       dispatch(showLoader());
-      let res = await getClinicDetailsByIdApi(id);
-
+      const res = await getClinicDetailsByIdApi(id);
       if (res?.status) {
-        setService(res.services)
-        setClinic(res.clinic)
-        setDoctor(res.doctor)
-        setState(res.stats)
+        setClinic(res.clinic || {});
+        setDoctor(res.doctor || {});
+        setServices(res.services || []);
+        setStats(res.stats || {});
       }
     } catch (error) {
-      console.log(error);
-      dispatch(showAlert({ message: error?.response?.data?.message, type: "failed" }));
+      console.error(error);
+      dispatch(
+        showAlert({
+          message: error?.response?.data?.message || "Error loading clinic data",
+          type: "failed",
+        })
+      );
     } finally {
       dispatch(hideLoader());
     }
   };
 
   useEffect(() => {
-    dataFetch();
-  }, []);
+    window.scrollTo(0, 0);
+    fetchClinicData();
+  }, [id]);
 
-  function convertTo12HourFormat(time24) {
-    // Split the time into hours and minutes
-    const [hours, minutes] = time24.split(':');
-
-    // Convert the string to an integer for hours
-    let hour = parseInt(hours, 10);
-    const ampm = hour >= 12 ? 'PM' : 'AM';
-
-    // Adjust the hour for 12-hour format
-    hour = hour % 12;
-    hour = hour ? hour : 12; // If hour is 0, set it to 12 (for 12:00 AM)
-
-    // Format the hour and minutes
-    const formattedTime = `${hour < 10 ? '0' : ''}${hour}:${minutes} ${ampm}`;
-
-    return formattedTime;
-  }
-
-  const openGoogleMaps = (lat, lng) => {
-    const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
-    window.open(googleMapsUrl, '_blank');
+  const convertTo12Hour = (time24) => {
+    if (!time24) return "";
+    const [hours, minutes] = time24.split(":");
+    let h = parseInt(hours, 10);
+    const ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return `${h < 10 ? "0" : ""}${h}:${minutes} ${ampm}`;
   };
 
+  const openGoogleMaps = (lat, lng) => {
+    if (!lat || !lng) return;
+    const url = `https://www.google.com/maps?q=${lat},${lng}`;
+    window.open(url, "_blank");
+  };
+
+  const currentDayName = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+  });
+
+  const todaySchedule = clinic?.day?.find(
+    (d) => d.name?.toLowerCase() === currentDayName.toLowerCase()
+  );
+
+  const photos = clinic?.clinicPhotos?.length
+    ? clinic.clinicPhotos
+    : [
+        "https://images.pexels.com/photos/668298/pexels-photo-668298.jpeg?auto=compress&cs=tinysrgb&w=1200",
+        "https://images.pexels.com/photos/236380/pexels-photo-236380.jpeg?auto=compress&cs=tinysrgb&w=800",
+        "https://images.pexels.com/photos/305565/pexels-photo-305565.jpeg?auto=compress&cs=tinysrgb&w=800",
+      ];
+
   return (
-    <>
-      <div className="banner mb-10">
-        <img src={aboutclinic} alt="Clinic Banner" className="w-full object-cover shadow-lg" />
-      </div>
-
-      <div className="container mx-auto p-8 lg:p-16 rounded-lg flex lg:flex-row items-center lg:items-start">
-        {/* Left Div with Swiper */}
-        <div className="w-[50%] lg:w-1/2 flex justify-center items-center mb-10 lg:mb-0">
-          <div className="w-3/4 h-[550px] p-4 bg-black-50 rounded-lg shadow-md">
-            <Swiper
-              navigation
-              loop={true}
-              autoplay={{
-                delay: 2000, // Time delay in ms for autoplay (2 seconds here)
-                disableOnInteraction: false, // Keep autoplay after interacting
-              }}
-              modules={[Autoplay, Navigation]} // Make sure to include both modules
-              className="w-full h-full"
+    <div className="min-h-screen bg-[#f8fafc] font-sans text-slate-800 pb-24">
+      {/* Top Header & Breadcrumb */}
+      <section className="bg-white border-b border-slate-200/80 pt-8 pb-10">
+        <div className="max-w-7xl mx-auto px-6">
+          {/* Breadcrumb row */}
+          <div className="flex items-center justify-between mb-6">
+            <button
+              onClick={() => navigate(-1)}
+              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-blue-600 transition-colors bg-slate-50 hover:bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200 shadow-xs"
             >
-              {clinic?.clinicPhotos?.length > 0 ? (
-                clinic.clinicPhotos.map((url, index) => (
-                  <SwiperSlide key={index}>
-                    <img
-                      src={url}
-                      alt={`Clinic ${index + 1}`}
-                      className="w-full h-full object-cover rounded-lg shadow-sm"
-                    />
-                  </SwiperSlide>
-                ))
-              ) : (
-                <p>No clinic photos available.</p>
-              )}
-            </Swiper>
-          </div>
-        </div>
-
-        {/* Right Div (About Clinic Section) */}
-        <div className="w-full lg:w-1/2 space-y-8 lg:pl-12">
-          {/* Header Section */}
-          <div className="flex items-center text-lg text-black-700">
-            <div className="p-3 rounded-full text-blue-600">
-              <FaStethoscope />
-            </div>
-            <p className="font-semibold">About Clinic</p>
-          </div>
-
-          <h2 className="text-4xl font-extrabold text-[#0148B1]">{clinic?.name}</h2>
-
-          {/* Address Section */}
-          <div className="space-y-14">
-            <div className='flex gap-5'>
-              <div className='flex flex-col'>
-                <div className="flex items-center text-lg text-black-800">
-                  <span className="p-3 rounded-full text-blue-600 flex items-center justify-center "><FaHome /></span>
-                  <div className='flex items-center gap-3'>
-                    <p className="font-semibold">Address:</p>
-                    <p className="text-black-600">{clinic?.address}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center text-lg text-black-800">
-                  <span className="p-3 rounded-full text-blue-600 flex items-center justify-center "><FaCity /></span>
-                  <div className='flex items-center gap-3'>
-                    <p className="font-semibold">City:</p>
-                    <p className="text-black-600">{clinic?.city}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center text-lg text-black-800">
-                  <span className="p-3 rounded-full text-blue-600 flex items-center justify-center "><FaMapMarkedAlt /></span>
-                  <div className='flex items-center gap-3'>
-                    <p className="font-semibold">State:</p>
-                    <p className="text-black-600">{clinic?.state}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center text-lg text-black-800">
-                  <span className="p-3 rounded-full text-blue-600 flex items-center justify-center "><TbMapPinCode /></span>
-                  <div className='flex items-center gap-3'>
-                    <p className="font-semibold">Pincode:</p>
-                    <p className="text-black-600">{clinic?.pincode}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className='flex flex-col'>
-                <div className="flex items-center text-lg text-black-800">
-                  <span className="p-3 rounded-full text-blue-600 flex items-center justify-center"><FaPhoneAlt /></span>
-                  <div className='flex items-center gap-3'>
-                    <p className="font-semibold">Phone:</p>
-                    <p className="text-black-600">{clinic?.contactNumber}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <button className='rounded bg-[#0148B1] text-white px-6 py-3 font-semibold flex items-center gap-3' onClick={() => openGoogleMaps(clinic?.lat, clinic?.long)}>
-              <FaSearchLocation className='text' /> View in Map
+              <FaChevronLeft className="text-[10px]" /> Back
             </button>
-          </div>
-        </div>
-      </div>
 
-
-
-      {/* Counter Section */}
-      <div className="flex justify-around items-center mt-20 mb-20 px-3" >
-        {/* Total Appointments Card */}
-        <div className="w-1/5 bg-[#005BCA] p-6 rounded-lg shadow-lg flex flex-col items-center transform transition-transform duration-300 hover:scale-105" >
-          <h3 className="text-xl mb-4 font-semibold text-white capitalized tracking-wide">Total Appointments</h3>
-          <hr className="border-t-2 w-full border-white opacity-50 mb-4" />
-          <CountUp end={stat?.totalAppointments} duration={2.5} className="text-3xl font-bold text-white" />
-        </div>
-
-        {/* Total Services Card */}
-        <div className="w-1/5 bg-[#005BCA] p-6 rounded-lg shadow-lg flex flex-col items-center transform transition-transform duration-300 hover:scale-105" >
-          <h3 className="text-xl mb-4 font-semibold text-white capitalized tracking-wide">Total Services</h3>
-          <hr className="border-t-2 w-full border-white opacity-50 mb-4" />
-          <CountUp end={stat?.totalServices} duration={2.5} className="text-3xl font-bold text-white" />
-        </div>
-
-        {/* Today's Appointments Card */}
-        <div className="w-1/5 bg-[#005BCA] px-4 py-6 rounded-lg shadow-lg flex flex-col items-center transform transition-transform duration-300 hover:scale-105" >
-          <h3 className="text-xl mb-4 font-semibold text-white capitalized tracking-wide">Today's Appointments</h3>
-          <hr className="border-t-2 w-full border-white opacity-50 mb-4" />
-          <CountUp end={stat?.
-            todayAppointments
-          } duration={2.5} className="text-3xl font-bold text-white" />
-        </div >
-
-        {/* Upcoming Appointments Card */}
-        <div className="w-1/5 bg-[#005BCA] px-3 py-6 rounded-lg shadow-lg flex flex-col items-center transform transition-transform duration-300 hover:scale-105" >
-          <h3 className="text-xl mb-4 font-semibold text-white capitalized tracking-wide">Upcoming Appointment</h3>
-          <hr className="border-t-2 w-full border-white opacity-50 mb-4" />
-          <CountUp end={stat?.upcomingAppointments} duration={2.5} className="text-3xl font-bold text-white" />
-        </div >
-      </div >
-
-
-
-
-
-
-
-
-      {/* profile */}
-      <div className="relative p-6 font-sans flex justify-center items-center" >
-        <div className="relative flex items-center p-8 bg-black-100 rounded-lg shadow-lg w-[85%] mt-12">
-          {/* Profile Image */}
-          <div className="absolute w-72 h-72 rounded-full overflow-hidden border-4 border-white flex-shrink-0">
-            <img
-              src={(doctor.profileUrl) ? doctor.profileUrl : "https://images.pexels.com/photos/8376277/pexels-photo-8376277.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1"}
-              // {(doctor?.doctorInfo?.profileUrl) ? doctor?.doctorInfo?.profileUrl : "https://images.pexels.com/photos/8376277/pexels-photo-8376277.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1"}
-              alt="Dr. Profile"
-              className="w-full h-full object-cover"
-            />
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                Verified Tricity Healthcare Center
+              </span>
+            </div>
           </div>
 
-          {/* Profile Information */}
-          <div className="ml-80 flex flex-col w-full">
-            {/* Name */}
-            <h2 className="text-3xl font-bold text-[#0049AC] mb-5">{doctor?.name} { /* {(doctor?.doctorInfo?.name) ? doctor?.doctorInfo?.name : "Jenny Doe"} */}</h2>
-
-            {/* Location and Qualification */}
-            <div className="flex items-center space-x-8 text-black-700 mb-4">
-              <div className="flex items-center">
-                <FaMapMarkerAlt className="text-blue-700 mr-2 text-xl " />
-
-                <span className='text-lg text-black-500'>
-                  {/* {(doctor?.clinicInfo?.[0][0]?.city) ? doctor?.clinicInfo?.[0][0].city : "Bengaluru"} */}
-                  {clinic?.city}
+          {/* Main Clinic Header Banner */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-xs font-bold uppercase tracking-widest text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100">
+                  {clinic?.city || "Tricity"} Practice
+                </span>
+                <span className="text-xs text-slate-400 font-medium">
+                  ID: #{id ? id.slice(-6).toUpperCase() : "CLN-2026"}
                 </span>
               </div>
-              <div className="flex items-center">
-                <FaGraduationCap className="text-blue-700 mr-2 text-xl " />
-                <span className='text-lg text-black-500'>
-                  {/* {(doctor?.doctorInfo?.degree) ? doctor?.doctorInfo?.degree : "MDS (Orthodontics)"} */}
-                  {doctor?.degree}
+
+              <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight mb-2.5">
+                {clinic?.name || "Specialist Clinic"}
+              </h1>
+
+              {/* Location & Operating Hours quick tags */}
+              <div className="flex flex-wrap items-center gap-y-2 gap-x-5 text-xs text-slate-600 font-medium">
+                <span className="flex items-center gap-1.5 text-slate-700">
+                  <FaMapMarkerAlt className="text-blue-600 text-xs" />
+                  {clinic?.address || clinic?.city}, {clinic?.city || "Chandigarh"},{" "}
+                  {clinic?.state || "India"}
+                </span>
+
+                <span className="flex items-center gap-1.5 text-slate-700">
+                  <BsClockHistory className="text-blue-600 text-xs" />
+                  Today:{" "}
+                  {todaySchedule?.status === "closed" ? (
+                    <span className="text-rose-600 font-bold">Closed Today</span>
+                  ) : (
+                    <span className="text-emerald-700 font-bold">
+                      Open ({convertTo12Hour(todaySchedule?.openingTime)} -{" "}
+                      {convertTo12Hour(todaySchedule?.closingTime)})
+                    </span>
+                  )}
                 </span>
               </div>
             </div>
 
-            {/* Expertise and Experience Section */}
-            <div className="flex items-center justify-between mt-4 gap-10">
-              {/* Expertise */}
-              <div className='flex gap-3'>
-                <h3 className="text-[#0049AC] font-semibold text-lg">Highlights: </h3>
-                <p className="text-black-500 mt-1 text-base leading-relaxed">
-                  {doctor?.highlights && doctor?.highlights.length > 0
-                    ? doctor.highlights.map((item, index) => (
-                      <span key={index}>
-                        {item}{index < doctor.highlights.length - 1 && ", "}
-                      </span>
-                    ))
-                    : ""}
-
-                </p>
-
-              </div>
-
-              {/* Experience */}
-              <div className='flex items-center gap-3'>
-                <h3 className="text-[#0049AC] font-semibold text-lg">Experience: </h3>
-                <p className="text-black-500 mt-1 text-base leading-relaxed">
-                  {/* {(doctor?.doctorInfo?.experience) ? doctor?.doctorInfo?.experience : " specialization 300+ Happy Patients "} */}
-                  {doctor?.experience}
-                </p>
-              </div>
-
-            </div>
-
-          </div>
-        </div>
-      </div >
-
-
-
-      {/* map marker */}
-      <div className="flex justify-center items-center py-10 mt-8">
-        <div className="w-full max-w-[78rem] h-[500px] rounded-lg shadow-lg overflow-hidden">
-          <iframe
-            src={`https://maps.google.com/maps?width=600&height=400&hl=en&q=${clinic.lat},${clinic.long}&t=&z=14&ie=UTF8&iwloc=B&output=embed`}
-            width="100%"
-            height="100%"
-            allowFullScreen=""
-            loading="lazy"
-            className="border-0"
-          ></iframe>
-        </div>
-      </div>
-
-
-
-
-
-      {/* clinic working days */}
-      <div className="container mx-auto py-12 px-36 lg:px-10 mt-16">
-        <p className='flex items-center text-lg gap-3 text-black-600 font-semibold mb-5'>
-          <SlCalender className='text-[#005BCA]' /> Working Days
-        </p>
-        <h2 className="text-3xl font-extrabold text-left text-blue-700 mb-10">Clinic Weekly Schedule</h2>
-        <div className="overflow-hidden rounded-lg shadow-md">
-          <table className="min-w-full bg-black-50">
-            <thead>
-              <tr className="bg-gradient-to-r from-blue-600 to-blue-700 text-white">
-                <th className="py-4 px-6 font-semibold text-center text-lg">Day</th>
-                <th className="py-4 px-6 font-semibold text-center text-lg">Opening Time</th>
-                <th className="py-4 px-6 font-semibold text-center text-lg">Closing Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {/* Ensure clinic.day exists and is an array */}
-              {clinic?.day && Array.isArray(clinic.day) && clinic.day.length > 0 ? (
-                clinic.day.map((entry, index) => (
-                  <tr
-                    key={index}
-                    className={`transition-colors duration-200 ${entry.status === 'closed'
-                      ? 'bg-red-50 text-red-500'
-                      : 'bg-white hover:bg-blue-50'
-                      }`}
-                  >
-                    <td className="py-5 px-6 text-black-800 font-medium text-center">{entry.name}</td>
-                    <td
-                      className={`py-5 px-6 text-center font-semibold ${entry.status === 'closed' ? 'text-danger' : 'text-blue-700'}`}
-                    >
-                      {entry.status === 'closed' ? 'Closed' : convertTo12HourFormat(entry.openingTime)}
-                    </td>
-                    <td
-                      className={`py-5 px-6 text-center font-semibold ${entry.status === 'closed' ? 'text-danger' : 'text-blue-700'}`}
-                    >
-                      {entry.status === 'closed' ? 'Closed' : convertTo12HourFormat(entry.closingTime)}
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="3" className="text-center py-4 text-gray-500">No schedule available</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-
-
-
-
-      {/* services */}
-
-      <div className="w-[90%] mx-auto p-8 mt-14 shadow-lg rounded-xl ">
-        <h2 className="text-3xl font-bold text-center mb-4 text-black-800">Choose Your Service from <Link to={`/doctor-details/${service?.doctor?._id}`} className='hover:text-danger'>
-
-          {service?.doctor?.name} </Link></h2>
-        <p className="text-center text-black-500 mb-10 text-lg">
-          Choose the service that suits your needs best.
-        </p>
-
-        <div className="flex items-start justify-start gap-8 flex-wrap">
-          {/* Basic Plan */}
-          {service.length !== 0 && (
-            <>
-              {service?.map((details) => (
-                <div
-                  key={details?.serviceId}
-                  className="w-[31.5%] p-6 bg-white border border-black-200 rounded-lg shadow-sm transform hover:scale-105 transition-transform duration-300 ease-out"
+            {/* Action Buttons */}
+            <div className="flex flex-wrap items-center gap-3">
+              {clinic?.contactNumber && (
+                <a
+                  href={`tel:${clinic.contactNumber}`}
+                  className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 px-4 py-3 rounded-xl border border-slate-200 transition-colors shadow-xs"
                 >
-                  <h3 className="text-2xl font-semibold mb-2 text-black-800">{details?.treatmentName}</h3>
-                  <p className="text-black-500 mb-6">{details?.description}</p>
-                  <p className="text-3xl font-bold mb-8 text-blue-600">
-                    ${details?.fees} <span className="text-lg font-medium text-black-500">/ {details?.duration} min</span>
+                  <FaPhoneAlt className="text-blue-600 text-xs" />
+                  <span>{clinic.contactNumber}</span>
+                </a>
+              )}
+
+              {clinic?.lat && clinic?.long && (
+                <button
+                  onClick={() => openGoogleMaps(clinic.lat, clinic.long)}
+                  className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 px-4 py-3 rounded-xl border border-slate-200 transition-all shadow-xs"
+                >
+                  <FaDirections className="text-blue-600 text-sm" />
+                  <span>Get Directions</span>
+                </button>
+              )}
+
+              {services?.length > 0 && (
+                <a
+                  href="#services-section"
+                  className="inline-flex items-center gap-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-5 py-3 rounded-xl shadow-sm hover:shadow-md transition-all"
+                >
+                  <FaCalendarCheck className="text-xs" />
+                  <span>Book Appointment</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content Container */}
+      <div className="max-w-7xl mx-auto px-6 py-10 space-y-12">
+        {/* Gallery & Facility Amenities Strip */}
+        <section className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm">
+          <div className="flex flex-col lg:flex-row gap-8 items-start">
+            {/* Gallery Left (8 cols) */}
+            <div className="w-full lg:w-7/12">
+              <div className="h-80 md:h-96 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 mb-3 relative">
+                <img
+                  src={photos[selectedPhoto] || photos[0]}
+                  alt="Clinic Facility"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute bottom-3 left-3 bg-black/60 backdrop-blur-md text-white text-[11px] font-medium px-3 py-1 rounded-full">
+                  Photo {selectedPhoto + 1} of {photos.length}
+                </div>
+              </div>
+
+              {/* Thumbnails */}
+              {photos.length > 1 && (
+                <div className="flex items-center gap-3 overflow-x-auto pb-1">
+                  {photos.map((p, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setSelectedPhoto(idx)}
+                      className={`w-20 h-14 rounded-xl overflow-hidden flex-shrink-0 border-2 transition-all cursor-pointer ${
+                        selectedPhoto === idx
+                          ? "border-blue-600 ring-2 ring-blue-100 scale-102"
+                          : "border-slate-200 opacity-60 hover:opacity-100"
+                      }`}
+                    >
+                      <img
+                        src={p}
+                        alt={`Thumb ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Facility Highlights Right (4 cols) */}
+            <div className="w-full lg:w-5/12 flex flex-col justify-between self-stretch space-y-6">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100">
+                  Facility Standards
+                </span>
+                <h3 className="text-xl font-bold text-slate-900 mt-2 mb-3">
+                  Modern Healthcare Infrastructure
+                </h3>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  Equipped with modern sterilization systems, comfortable patient consultation suites, and digital medical records for seamless patient care.
+                </p>
+
+                {/* Amenity checklist */}
+                <div className="mt-6 space-y-3">
+                  {clinicAmenities.map((item, i) => {
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={i}
+                        className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200/60"
+                      >
+                        <div className="w-7 h-7 rounded-lg bg-white text-blue-600 flex items-center justify-center text-xs shadow-xs border border-slate-200">
+                          <Icon />
+                        </div>
+                        <span className="text-xs font-semibold text-slate-800">
+                          {item.label}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Consultation Guarantee Tag */}
+              <div className="bg-blue-50/70 p-4 rounded-2xl border border-blue-100 flex items-center gap-3">
+                <MdVerified className="text-blue-600 text-2xl flex-shrink-0" />
+                <p className="text-[11px] text-blue-900 font-medium">
+                  Verified medical practitioners registered with respective state medical councils.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2-Column Section: Resident Physician (Left) & Working Hours (Right) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Resident Doctor Profile (7 cols) */}
+          {doctor && (
+            <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm">
+              <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm">
+                    <FaUserMd />
+                  </span>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">
+                      Lead Consultant &amp; Physician
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Primary healthcare provider at this center
+                    </p>
+                  </div>
+                </div>
+
+                {doctor._id && (
+                  <Link
+                    to={`/doctor-details/${doctor._id}`}
+                    className="text-xs font-bold text-blue-600 hover:text-blue-700 underline"
+                  >
+                    Full Profile →
+                  </Link>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+                <img
+                  src={
+                    doctor.profileUrl ||
+                    "https://images.pexels.com/photos/8376277/pexels-photo-8376277.jpeg?auto=compress&cs=tinysrgb&w=300"
+                  }
+                  alt={doctor.name || "Doctor"}
+                  className="w-24 h-24 rounded-2xl object-cover object-top ring-2 ring-slate-100 border border-slate-200 flex-shrink-0"
+                />
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-xl font-bold text-slate-900">
+                      Dr. {doctor.name}
+                    </h4>
+                    <span className="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-100 flex items-center gap-1">
+                      <FaShieldAlt className="text-[8px]" /> Verified
+                    </span>
+                  </div>
+
+                  <p className="text-xs font-semibold text-blue-600">
+                    {doctor.specialization}
+                    {doctor.degree && (
+                      <span className="text-slate-400 font-normal">
+                        {" "}
+                        • {doctor.degree}
+                      </span>
+                    )}
                   </p>
-                  <ul className="mb-8 space-y-3 text-black-600">
-                    <li>specialty: {details?.specialty}</li>
-                    <li>clinic name: {clinic?.name}</li>
-                    <li onClick={() => openGoogleMaps(clinic?.lat, clinic?.long)} className='cursor-pointer'>address: {clinic?.address}</li>
-                  </ul>
-                  <Link to={`/user/book-appointment-form/${details?.serviceId}`} className="px-4 w-full py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 transition duration-200">
-                    Book Appointment
+
+                  <p className="text-xs text-slate-500">
+                    Experience:{" "}
+                    <span className="font-semibold text-slate-800">
+                      {doctor.experience || "10+"} Years
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              {/* Highlights tags */}
+              {doctor.highlights && doctor.highlights.length > 0 && (
+                <div className="mt-6 pt-5 border-t border-slate-100">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                    Clinical Focus &amp; Highlights
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {doctor.highlights.map((h, i) => (
+                      <span
+                        key={i}
+                        className="bg-slate-50 text-slate-700 text-xs font-medium px-3 py-1 rounded-full border border-slate-200"
+                      >
+                        {h}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Operating Hours (5 cols) */}
+          <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm">
+            <div className="flex items-center gap-2.5 mb-5 pb-4 border-b border-slate-100">
+              <span className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm">
+                <FaClock />
+              </span>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Weekly Operating Hours
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Consultation timings across the week
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {clinic?.day && Array.isArray(clinic.day) && clinic.day.length > 0 ? (
+                clinic.day.map((dayItem, index) => {
+                  const isToday =
+                    dayItem.name?.toLowerCase() === currentDayName.toLowerCase();
+                  const isClosed = dayItem.status === "closed";
+
+                  return (
+                    <div
+                      key={index}
+                      className={`flex items-center justify-between p-2.5 rounded-xl text-xs transition-colors ${
+                        isToday
+                          ? "bg-blue-50/80 border border-blue-200 text-blue-950 font-bold"
+                          : "bg-slate-50/60 border border-slate-100 text-slate-700"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold">{dayItem.name}</span>
+                        {isToday && (
+                          <span className="bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.2 rounded-md">
+                            Today
+                          </span>
+                        )}
+                      </div>
+
+                      <div>
+                        {isClosed ? (
+                          <span className="text-rose-500 font-bold bg-rose-50 px-2 py-0.5 rounded-md border border-rose-100 text-[10px]">
+                            Closed
+                          </span>
+                        ) : (
+                          <span className="font-medium text-slate-800">
+                            {convertTo12Hour(dayItem.openingTime)} -{" "}
+                            {convertTo12Hour(dayItem.closingTime)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <p className="text-xs text-slate-400 py-4 text-center">
+                  Schedule details available at clinic reception.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Available Services Section */}
+        <section id="services-section" className="pt-4">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-widest text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100">
+                Specialized Treatments
+              </span>
+              <h2 className="text-2xl font-bold text-slate-900 mt-2">
+                Services Available at this Practice
+              </h2>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {services.map((item) => (
+              <div
+                key={item.serviceId}
+                className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm hover:border-blue-500 hover:shadow-md transition-all duration-200 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className="bg-blue-50 text-blue-700 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-blue-100">
+                      {item.specialty || "Specialty Care"}
+                    </span>
+                    <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
+                      <FaClock className="text-[10px]" /> {item.duration || 30} mins
+                    </span>
+                  </div>
+
+                  <h3 className="text-lg font-bold text-slate-900 mb-2">
+                    {item.treatmentName}
+                  </h3>
+
+                  <p className="text-xs text-slate-500 leading-relaxed line-clamp-3 mb-6">
+                    {item.description ||
+                      "Complete clinical evaluation, specialist consultation, and individualized treatment management."}
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                      Consultation Fee
+                    </span>
+                    <span className="text-xl font-extrabold text-blue-600">
+                      ₹{item.fees}
+                    </span>
+                  </div>
+
+                  <Link
+                    to={`/user/book-appointment-form/${item.serviceId}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-4 py-2.5 rounded-xl shadow-xs transition-colors"
+                  >
+                    <FaCalendarCheck className="text-xs" />
+                    <span>Book Now</span>
                   </Link>
                 </div>
-              ))}
-            </>
-          )}
+              </div>
+            ))}
+          </div>
+        </section>
 
-
-        </div>
-      </div>
-
-
-
-
-
-
-
-      {/* clinic work photos */}
-      <div className='clinic-img mt-28 w-[90%] m-auto'>
-        <p className='pl-32 flex items-center text-lg gap-3 mb-5 font-semibold text-black-600'>
-          <FaCamera className='text-[#0049AC]' /> Clinic Images
-        </p>
-        <h1 className='pl-32 text-4xl font-bold text-[#0049AC]'>Clinic Work Photos</h1>
-        <Swiper
-          slidesPerView={3}
-          centeredSlides={true}
-          spaceBetween={10}
-          grabCursor={true}
-          pagination={{
-            clickable: true,
-          }}
-
-
-          modules={[Pagination]}
-          className="mySwiper"
-        >
-          {clinic.workPhotos && clinic.workPhotos.length > 0 ? (
-            clinic.workPhotos.map((photo, index) => (
-              <SwiperSlide key={index}>
-                <div className='h-80'>
-                  <img src={photo} alt={`clinic work photo ${index + 1}`} className='h-full w-full object-cover' />
+        {/* Location Map Section */}
+        {clinic?.lat && clinic?.long && (
+          <section className="pt-4">
+            <div className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm overflow-hidden">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">
+                    Location &amp; Access
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {clinic.address}, {clinic.city}
+                  </p>
                 </div>
-              </SwiperSlide>
-            ))
-          ) : (
-            <SwiperSlide>
-              <p>No work photos available</p>
-            </SwiperSlide>
-          )}
-        </Swiper>
+                <button
+                  onClick={() => openGoogleMaps(clinic.lat, clinic.long)}
+                  className="text-xs font-bold text-blue-600 hover:text-blue-700 underline flex items-center gap-1 cursor-pointer"
+                >
+                  Open Google Maps <FaDirections className="text-xs" />
+                </button>
+              </div>
+
+              <div className="w-full h-80 rounded-2xl overflow-hidden border border-slate-200">
+                <iframe
+                  title="Clinic Location"
+                  src={`https://maps.google.com/maps?width=600&height=400&hl=en&q=${clinic.lat},${clinic.long}&t=&z=14&ie=UTF8&iwloc=B&output=embed`}
+                  width="100%"
+                  height="100%"
+                  allowFullScreen=""
+                  loading="lazy"
+                  className="border-0"
+                />
+              </div>
+            </div>
+          </section>
+        )}
       </div>
-
-
-
-
-
-
-
-
-
-
-    </>
+    </div>
   );
 };
 

@@ -1,14 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { RiLockPasswordLine } from "react-icons/ri";
-import { useDispatch } from 'react-redux';
-import { yupResolver } from '@hookform/resolvers/yup';
-import { useForm } from 'react-hook-form';
-import { showAlert } from '../../redux/Slices/AlertToggleState';
-import { hideLoader, showLoader } from '../../redux/Slices/LoaderState';
-import { changeUserActivePasswordApi } from '../../Utils/services/apis/User/UserPersonalApi';
-import { useNavigate } from 'react-router-dom';
-import { passwordChangeValidationSchema } from '../../Utils/services/FormValidation/UserValidation';
-import { FaRegEye, FaRegEyeSlash } from 'react-icons/fa';
+import React, { useState, useEffect } from "react";
+import { useDispatch } from "react-redux";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { useForm } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
+import {
+  FaLock,
+  FaKey,
+  FaShieldAlt,
+  FaRegEye,
+  FaRegEyeSlash,
+  FaCheckCircle,
+} from "react-icons/fa";
+import { MdSecurity } from "react-icons/md";
+import { HiOutlineSparkles } from "react-icons/hi2";
+import { showAlert } from "../../redux/Slices/AlertToggleState";
+import { hideLoader, showLoader } from "../../redux/Slices/LoaderState";
+import { changeUserActivePasswordApi } from "../../Utils/services/apis/User/UserPersonalApi";
+import { passwordChangeValidationSchema } from "../../Utils/services/FormValidation/UserValidation";
 
 const UserChangePassword = () => {
   const dispatch = useDispatch();
@@ -17,7 +25,7 @@ const UserChangePassword = () => {
   const [passwordVisible, setPasswordVisible] = useState({
     oldPassword: false,
     newPassword: false,
-    confirmPassword: false
+    confirmPassword: false,
   });
 
   const {
@@ -30,121 +38,193 @@ const UserChangePassword = () => {
 
   useEffect(() => {
     if (Object.keys(errors).length > 0) {
-      const firstError = Object.values(errors)[0].message;
-      dispatch(showAlert({ message: firstError, type: "warning" }));
-      return;
+      const firstError = Object.values(errors)[0]?.message;
+      if (firstError) {
+        dispatch(showAlert({ message: firstError, type: "warning" }));
+      }
     }
-  }, [errors]);
+  }, [errors, dispatch]);
 
   const onSubmit = async (formData) => {
     const { confirmPassword, ...body } = formData;
-
     dispatch(showLoader());
 
     try {
       const res = await changeUserActivePasswordApi(body);
-      if (res.success) {
-        dispatch(showAlert({ message: res.message, type: "success" }));
+      if (res?.success) {
+        dispatch(
+          showAlert({
+            message: res.message || "Password updated successfully!",
+            type: "success",
+          })
+        );
         navigate("/user/user-general-details");
       }
     } catch (error) {
-      dispatch(showAlert({ message: error?.response?.data?.message || "Failed to change account password", type: "failed" }));
+      console.error(error);
+      dispatch(
+        showAlert({
+          message: error?.response?.data?.message || "Failed to update password",
+          type: "failed",
+        })
+      );
     } finally {
       dispatch(hideLoader());
     }
   };
 
   const togglePasswordVisibility = (field) => {
-    setPasswordVisible(prevState => ({
-      ...prevState,
-      [field]: !prevState[field]
+    setPasswordVisible((prev) => ({
+      ...prev,
+      [field]: !prev[field],
     }));
   };
 
   return (
-    <div className="flex justify-center items-center py-16">
-      <div className="w-[80%] p-8">
-        <h1 className="flex gap-4 text-3xl font-bold text-left text-[#004AAD] mb-10">Change Password <RiLockPasswordLine /></h1>
+    <div className="p-6 md:p-10 max-w-4xl">
+      {/* Top Header */}
+      <div className="mb-8">
+        <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-100 mb-2">
+          <HiOutlineSparkles className="text-blue-600" /> Account Security &amp; Credentials
+        </div>
+        <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+          Change Account Password
+        </h1>
+        <p className="text-xs md:text-sm text-slate-500 mt-1">
+          Keep your patient portal account secure by choosing a strong, unique password.
+        </p>
+      </div>
 
-        <form onSubmit={handleSubmit(onSubmit)}>
-          {/* Current Password */}
-          <div className="mb-5 relative">
-            <label htmlFor="currentPassword" className="block text-base font-medium text-black-700 mb-1">
-              Current Password
-            </label>
-            <input
-              type={passwordVisible.oldPassword ? "text" : "password"}
-              id="currentPassword"
-              autoFocus
-              required
-              className="mt-1 block w-full px-4 py-2 border border-black-300 rounded-md focus:outline-none focus:border-[#004AAD]"
-              placeholder="Enter current password"
-              {...register("oldPassword")} // Register oldPassword field
-            />
-            <div className="absolute inset-y-0 right-0 top-[35%] pr-3 flex items-center text-sm leading-5">
-              {passwordVisible.oldPassword ? (
-                <FaRegEyeSlash onClick={() => togglePasswordVisibility("oldPassword")} className="cursor-pointer text-lg" />
-              ) : (
-                <FaRegEye onClick={() => togglePasswordVisibility("oldPassword")} className="cursor-pointer text-lg" />
-              )}
-            </div>
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+        {/* Left: Password Form Card (7 cols) */}
+        <div className="md:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm space-y-6">
+          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <MdSecurity className="text-blue-600 text-lg" /> Update Password
+            </h2>
+            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100">
+              Encrypted
+            </span>
           </div>
 
-          {/* New Password */}
-          <div className="mb-6 relative">
-            <label htmlFor="newPassword" className="block text-base font-medium text-black-700 mb-1">
-              New Password
-            </label>
-            <input
-              type={passwordVisible.newPassword ? "text" : "password"}
-              id="newPassword"
-              className="mt-1 block w-full px-4 py-2 border border-black-300 rounded-md focus:outline-none focus:border-[#004AAD]"
-              placeholder="Enter new password"
-              name="newPassword"
-
-              {...register("newPassword")}
-              required
-            />
-            <div className="absolute inset-y-0 right-0 top-[35%] pr-3 flex items-center text-sm leading-5">
-              {passwordVisible.newPassword ? (
-                <FaRegEyeSlash onClick={() => togglePasswordVisibility("newPassword")} className="cursor-pointer text-lg" />
-              ) : (
-                <FaRegEye onClick={() => togglePasswordVisibility("newPassword")} className="cursor-pointer text-lg" />
-              )}
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+            {/* Current Password */}
+            <div>
+              <label
+                htmlFor="currentPassword"
+                className="block text-xs font-bold text-slate-700 mb-1.5"
+              >
+                Current Password <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+                <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <input
+                  type={passwordVisible.oldPassword ? "text" : "password"}
+                  id="currentPassword"
+                  autoFocus
+                  placeholder="Enter current password"
+                  {...register("oldPassword")}
+                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => togglePasswordVisibility("oldPassword")}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
+                >
+                  {passwordVisible.oldPassword ? <FaRegEyeSlash /> : <FaRegEye />}
+                </button>
+              </div>
             </div>
-          </div>
 
-          {/* Re-enter New Password */}
-          <div className="mb-7 relative">
-            <label htmlFor="confirmPassword" className="block text-base font-medium text-black-700 mb-1">
-              Re-enter New Password
-            </label>
-            <input
-              type={passwordVisible.confirmPassword ? "text" : "password"}
-              id="confirmPassword"
-              name="confirmPassword"
-              className="mt-1 block w-full px-4 py-2 border border-black-300 rounded-md focus:outline-none focus:border-[#004AAD]"
-              placeholder="Re-enter new password"
-              {...register("confirmPassword")}
-              required
-            />
-            <div className="absolute inset-y-0 right-0 top-[35%] pr-3 flex items-center text-sm leading-5">
-              {passwordVisible.confirmPassword ? (
-                <FaRegEyeSlash onClick={() => togglePasswordVisibility("confirmPassword")} className="cursor-pointer text-lg" />
-              ) : (
-                <FaRegEye onClick={() => togglePasswordVisibility("confirmPassword")} className="cursor-pointer text-lg" />
-              )}
+            {/* New Password */}
+            <div>
+              <label
+                htmlFor="newPassword"
+                className="block text-xs font-bold text-slate-700 mb-1.5"
+              >
+                New Password <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+                <FaKey className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <input
+                  type={passwordVisible.newPassword ? "text" : "password"}
+                  id="newPassword"
+                  placeholder="Enter new strong password"
+                  {...register("newPassword")}
+                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => togglePasswordVisibility("newPassword")}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
+                >
+                  {passwordVisible.newPassword ? <FaRegEyeSlash /> : <FaRegEye />}
+                </button>
+              </div>
             </div>
-          </div>
 
-          {/* Update Password Button */}
-          <button
-            type="submit"
-            className="w-full py-3 bg-gradient-to-r from-[#004AAD] to-[#0fa3d1] text-white font-medium rounded-md shadow-md transition duration-200 hover:bg-blue-700"
-          >
-            Update Password
-          </button>
-        </form>
+            {/* Confirm New Password */}
+            <div>
+              <label
+                htmlFor="confirmPassword"
+                className="block text-xs font-bold text-slate-700 mb-1.5"
+              >
+                Confirm New Password <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+                <FaKey className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <input
+                  type={passwordVisible.confirmPassword ? "text" : "password"}
+                  id="confirmPassword"
+                  placeholder="Re-enter new password"
+                  {...register("confirmPassword")}
+                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => togglePasswordVisibility("confirmPassword")}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
+                >
+                  {passwordVisible.confirmPassword ? <FaRegEyeSlash /> : <FaRegEye />}
+                </button>
+              </div>
+            </div>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              className="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white py-3 px-6 rounded-xl text-xs font-bold shadow-sm hover:shadow-md transition-all cursor-pointer"
+            >
+              Update &amp; Save Password
+            </button>
+          </form>
+        </div>
+
+        {/* Right: Security Guidelines Box (5 cols) */}
+        <div className="md:col-span-5 bg-slate-50 rounded-3xl border border-slate-200/80 p-6 md:p-7 space-y-4">
+          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <FaShieldAlt className="text-blue-600" /> Password Guidelines
+          </h3>
+
+          <ul className="space-y-3 text-xs text-slate-600">
+            <li className="flex items-start gap-2">
+              <FaCheckCircle className="text-emerald-600 text-xs flex-shrink-0 mt-0.5" />
+              <span>Use at least 8 characters with a mix of letters and numbers.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <FaCheckCircle className="text-emerald-600 text-xs flex-shrink-0 mt-0.5" />
+              <span>Include at least one special character (e.g., @, #, $, !).</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <FaCheckCircle className="text-emerald-600 text-xs flex-shrink-0 mt-0.5" />
+              <span>Avoid using common words or birth dates.</span>
+            </li>
+          </ul>
+
+          <div className="pt-3 border-t border-slate-200 text-[11px] text-slate-400 leading-relaxed">
+            Need help recovering an old account? Please contact ClinicCare patient support.
+          </div>
+        </div>
       </div>
     </div>
   );

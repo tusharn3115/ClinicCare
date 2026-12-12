@@ -1,142 +1,255 @@
-import registerImage from "../../assets/register.png";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaRegEye, FaRegEyeSlash } from "react-icons/fa";
-import { useEffect, useState } from "react";
+import {
+  FaEnvelope,
+  FaLock,
+  FaRegEye,
+  FaRegEyeSlash,
+  FaArrowRight,
+  FaUserMd,
+  FaHospital,
+  FaShieldAlt,
+  FaChevronLeft,
+} from "react-icons/fa";
+import { MdVerified, MdOutlineSecurity } from "react-icons/md";
+import { HiOutlineSparkles } from "react-icons/hi2";
+import { useDispatch } from "react-redux";
+import { useForm } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
 import { loginValidation } from "../../Utils/services/FormValidation/CommonValidation";
 import { showAlert } from "../../redux/Slices/AlertToggleState";
 import { showLoader, hideLoader } from "../../redux/Slices/LoaderState";
-import { useDispatch } from "react-redux";
-import { yupResolver } from "@hookform/resolvers/yup";
-import { useForm } from "react-hook-form";
 import { setLocalStorage } from "../../Utils/LocalStorage";
 import { loginApi } from "../../Utils/services/apis/CommonApi";
+import ClinicCareLogo from "../../components/Common/ClinicCareLogo";
+
 const Login = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [passwordVisible, setPasswordVisible] = useState(false);
+
   const {
     handleSubmit,
     register,
     formState: { errors },
   } = useForm({ resolver: yupResolver(loginValidation) });
+
   useEffect(() => {
     if (Object.keys(errors).length > 0) {
-      const firstError = Object.values(errors)[0].message;
-
-      dispatch(showAlert({ message: firstError, type: "warning" }));
-
-      return;
+      const firstError = Object.values(errors)[0]?.message;
+      if (firstError) {
+        dispatch(showAlert({ message: firstError, type: "warning" }));
+      }
     }
-  }, [errors]);
+  }, [errors, dispatch]);
 
   const onSubmit = async (formData) => {
-    let body = { ...formData };
-
+    const body = { ...formData };
     dispatch(showLoader());
 
     try {
-      let res = await loginApi(body);
-      dispatch(showAlert({ message: res.message, type: "success" }));
+      const res = await loginApi(body);
+      dispatch(showAlert({ message: res.message || "Signed in successfully!", type: "success" }));
       setLocalStorage("_id", res.id);
       setLocalStorage("email", res.email);
       setLocalStorage("role", res.role);
 
       setTimeout(() => {
-        if (res.role == "admin") {
+        if (res.role === "admin") {
           navigate("/auth/login-otp-verify");
-        }
-        if (res.role == "doctor") {
+        } else if (res.role === "doctor") {
           setLocalStorage("token", res.token);
           setLocalStorage("isVerified", res.isVerified);
           if (res.isVerified) {
             navigate("/doctor/dashboard");
-          }
-
-          if (!res.isVerified) {
+          } else {
             navigate("/doctor/verification-page1");
           }
-        }
-        if (res.role == "user") {
-          navigate("/user/user-general-details");
+        } else if (res.role === "user") {
           setLocalStorage("token", res.token);
+          navigate("/user/user-general-details");
+        } else {
+          navigate("/");
         }
-      }, 2000);
+      }, 1500);
     } catch (error) {
-      dispatch(showAlert({ message: error?.response?.data?.message, type: "failed" }));
+      console.error(error);
+      dispatch(
+        showAlert({
+          message: error?.response?.data?.message || "Invalid credentials. Please try again.",
+          type: "failed",
+        })
+      );
     } finally {
       dispatch(hideLoader());
     }
   };
-  const togglePasswordVisibility = () => {
-    setPasswordVisible(!passwordVisible);
-  };
 
   return (
-    <div>
-      <div className="flex justify-center items-center mt-16">
-        <div className="w-1/2 flex justify-center items-center">
-          <img src={registerImage} alt="Login" className="w-full object-cover ml-56" />
+    <div className="min-h-screen flex flex-col md:flex-row bg-slate-50 font-sans">
+      {/* Left Column: Brand Hero Panel (Hidden on small screens) */}
+      <div className="hidden lg:flex lg:w-5/12 bg-slate-900 text-white p-12 flex-col justify-between relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />
+
+        {/* Top Logo */}
+        <div className="relative z-10">
+          <Link to="/" className="inline-block bg-white/10 backdrop-blur-md px-4 py-2 rounded-2xl border border-white/15">
+            <img src="/logo.png" alt="ClinicCare" className="h-10 object-contain brightness-0 invert" />
+          </Link>
         </div>
-        <div className="w-1/2 flex justify-center items-center">
-          <div className="border rounded-lg p-8 mr-56" style={{ borderColor: "#d3d3d3" }}>
-            <form className="w-[300px]" onSubmit={handleSubmit(onSubmit)}>
-              <div className="mb-4">
-                <label htmlFor="email" className="block text-sm text-gray-700 font-medium" required>
-                  Email
-                </label>
+
+        {/* Center Testimonial / Value prop */}
+        <div className="relative z-10 space-y-6 my-auto max-w-md">
+          <div className="inline-flex items-center gap-2 bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full text-xs font-bold border border-blue-400/30">
+            <HiOutlineSparkles className="text-blue-400" /> Tricity Healthcare Network
+          </div>
+
+          <h2 className="text-3xl font-extrabold leading-snug tracking-tight text-white">
+            Accessible Healthcare, Verified Specialists &amp; Seamless Appointments.
+          </h2>
+
+          <p className="text-xs text-slate-400 leading-relaxed">
+            Connect with certified practitioners across Chandigarh and Panchkula with instantaneous slot booking and secure digital prescriptions.
+          </p>
+
+          {/* Highlights Row */}
+          <div className="grid grid-cols-2 gap-4 pt-2 text-xs">
+            <div className="bg-slate-800/60 p-4 rounded-2xl border border-slate-700/60">
+              <span className="text-xl font-extrabold text-blue-400 block">10,000+</span>
+              <span className="text-[11px] text-slate-400">Tricity Consultations</span>
+            </div>
+            <div className="bg-slate-800/60 p-4 rounded-2xl border border-slate-700/60">
+              <span className="text-xl font-extrabold text-emerald-400 block">100%</span>
+              <span className="text-[11px] text-slate-400">NABH Accredited</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Trust Badge */}
+        <div className="relative z-10 flex items-center gap-2 text-xs text-slate-400">
+          <MdOutlineSecurity className="text-blue-400 text-base" />
+          <span>256-Bit SSL Encrypted Healthcare Portal</span>
+        </div>
+      </div>
+
+      {/* Right Column: Sign In Form */}
+      <div className="flex-1 flex flex-col justify-between p-6 sm:p-12 lg:p-16">
+        <div className="flex items-center justify-between mb-8">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-600 bg-white hover:bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200 shadow-xs transition-colors"
+          >
+            <FaChevronLeft className="text-[10px]" /> Home
+          </Link>
+
+          <span className="text-xs text-slate-500">
+            Don&apos;t have an account?{" "}
+            <Link to="/auth/register" className="font-bold text-blue-600 hover:text-blue-700 underline">
+              Sign Up
+            </Link>
+          </span>
+        </div>
+
+        {/* Center Card */}
+        <div className="max-w-md w-full mx-auto my-auto space-y-6">
+          <div>
+            <div className="lg:hidden mb-4">
+              <ClinicCareLogo />
+            </div>
+            <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Sign In to Your Account
+            </h1>
+            <p className="text-xs text-slate-500 mt-1">
+              Enter your registered email and password to access your patient dashboard.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            {/* Email Address */}
+            <div>
+              <label htmlFor="email" className="block text-xs font-bold text-slate-700 mb-1.5">
+                Email Address <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+                <FaEnvelope className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
                 <input
                   type="email"
                   id="email"
-                  className="mt-1 block w-full px-3 py-2 border border-[#004AAD] rounded-md focus:outline-none focus:ring-[#004AAD] focus:border-[#004AAD]"
-                  autoComplete="off"
-                  {...register("email")}
+                  placeholder="name@example.com"
+                  autoComplete="email"
                   autoFocus
+                  {...register("email")}
+                  className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors shadow-xs"
                 />
               </div>
-              <div className="mb-4 relative">
-                <label htmlFor="password" className="block text-sm text-gray-700 font-medium" required>
-                  Password
+            </div>
+
+            {/* Password */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="password" className="block text-xs font-bold text-slate-700">
+                  Password <span className="text-rose-500">*</span>
                 </label>
-                <input
-                  type={passwordVisible ? "text" : "password"}
-                  id="password"
-                  name="password"
-                  autoComplete="off"
-                  {...register("password")}
-                  className="mt-1 block w-full px-3 py-2 border border-[#004AAD] rounded-md focus:outline-none focus:ring-[#004AAD] focus:border-[#004AAD]"
-                />
-                <div className="absolute inset-y-0 right-0 top-[35%] pr-3 flex items-center text-sm leading-5">
-                  {passwordVisible ? (
-                    <FaRegEyeSlash onClick={togglePasswordVisibility} className="cursor-pointer text-lg" />
-                  ) : (
-                    <FaRegEye onClick={togglePasswordVisibility} className="cursor-pointer text-lg" />
-                  )}
-                </div>
-              </div>
-              <div className="mb-4 flex items-center">
-                <input type="checkbox" id="remember" className="h-4 w-4 text-[#13BEF0] focus:ring-[#13BEF0] border-[#13BEF0] rounded" />
-                <label htmlFor="remember" className="ml-2 block text-sm text-gray-900 font-medium">
-                  Remember Password
-                </label>
-              </div>
-              <div className="mb-4">
-                <Link to="/auth/forgetpassword" className="text-sm text-[#004AAD] hover:underline font-medium">
+                <Link
+                  to="/auth/forgetpassword"
+                  className="text-[11px] font-bold text-blue-600 hover:text-blue-700 hover:underline"
+                >
                   Forgot Password?
                 </Link>
               </div>
-              <div>
-                <button type="submit" className="w-full py-2 px-4 bg-[#004AAD] text-white rounded-md hover:bg-[#0fa3d1] font-medium">
-                  Login
+              <div className="relative">
+                <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <input
+                  type={passwordVisible ? "text" : "password"}
+                  id="password"
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  {...register("password")}
+                  className="w-full pl-9 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors shadow-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => setPasswordVisible(!passwordVisible)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
+                >
+                  {passwordVisible ? <FaRegEyeSlash /> : <FaRegEye />}
                 </button>
               </div>
-              <div className="mt-4 text-center">
-                <span className="text-sm text-gray-700 font-medium">Don&lsquo;t have an account? </span>
-                <Link to="/auth/register" className="text-sm text-[#004AAD] hover:underline font-medium">
-                  Register
-                </Link>
-              </div>
-            </form>
+            </div>
+
+            {/* Remember Me */}
+            <div className="flex items-center gap-2 pt-1">
+              <input
+                type="checkbox"
+                id="remember"
+                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer"
+              />
+              <label htmlFor="remember" className="text-xs text-slate-600 cursor-pointer select-none">
+                Remember me on this device
+              </label>
+            </div>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 px-6 rounded-xl text-xs font-bold shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer mt-2"
+            >
+              <span>Sign In to Account</span>
+              <FaArrowRight className="text-[10px]" />
+            </button>
+          </form>
+
+          {/* Switch to Doctor Sign In Notice */}
+          <div className="p-4 bg-blue-50/60 rounded-2xl border border-blue-100 text-center text-xs text-slate-600">
+            <span>Are you a medical specialist? </span>
+            <span className="font-bold text-blue-700">Doctor credentials sign in via the same portal.</span>
           </div>
+        </div>
+
+        {/* Footer info */}
+        <div className="text-center text-[11px] text-slate-400 mt-8">
+          &copy; {new Date().getFullYear()} ClinicCare. All rights reserved.
         </div>
       </div>
     </div>

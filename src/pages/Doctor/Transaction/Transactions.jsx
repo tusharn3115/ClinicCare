@@ -189,11 +189,11 @@ const Transactions = () => {
         </div>
 
         <div className="p-4">
-          <div className="w-full bg-white overflow-hidden">
+          <div className="w-full bg-white overflow-x-auto">
             <h2 className="text-xl font-semibold mb-4 text-black-800">
               Appointment Records
             </h2>
-            <table className="w-full text-left border border-black-300">
+            <table className="w-full text-left border border-black-300 min-w-[700px]">
               <thead>
                 <tr className="bg-[#D3D3D3] text-black-900 font-semibold">
                   <th className="px-6 py-3 text-sm uppercase tracking-wider border-b">

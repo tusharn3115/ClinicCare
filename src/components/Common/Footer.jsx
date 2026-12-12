@@ -1,38 +1,143 @@
-import React from 'react'
+import React from "react";
+import { Link } from "react-router-dom";
+import {
+  FaFacebookF,
+  FaInstagram,
+  FaLinkedinIn,
+  FaPhoneAlt,
+  FaEnvelope,
+  FaMapMarkerAlt,
+} from "react-icons/fa";
+import ClinicCareLogo from "./ClinicCareLogo";
 
 const Footer = () => {
   return (
-  <footer className="bg-gradient-to-r from-blue-500 to-blue-700 text-white py-8 mt-32">
-    <div className="container mx-auto px-6">
-      <div className="flex justify-between">
-        <div className="w-1/3 ml-16">
-          <h3 className="text-2xl underline font-bold mb-3">About Us</h3>
-          <p className="text-base">
-            We provide a platform to book appointments with doctors at your nearby location. You can also search for clinics and see our doctors' degrees and experience in our doctors section.
-          </p>
-        </div>
-        <div className="w-1/3 ml-44">
-          <h3 className="text-2xl underline font-bold mb-3">Quick Links</h3>
-          <ul className="text-base">
-            <li className="mb-2"><a href="/doctors" className="hover:underline">Our Doctors</a></li>
-            <li className="mb-2"><a href="/clinics" className="hover:underline">Search Clinics</a></li>
-            <li className="mb-2"><a href="/appointments" className="hover:underline">Book Appointment</a></li>
-          </ul>
-        </div>
-        <div className="w-1/3">
-          <h3 className="text-2xl underline font-bold mb-3">Contact Us</h3>
-          <p className="text-base">
-            Email: support@cliniccare.com<br />
-            Phone: +99 99999 99999
-          </p>
-        </div>
-      </div>
-      <div className="text-center mt-14">
-        <p className="text-lg">&copy; 2023 ClinicCare. All rights reserved.</p>
-      </div>
-    </div>
-  </footer>
-  )
-}
+    <footer className="bg-white pt-16 pb-8 border-t border-gray-200">
+      <div className="max-w-7xl mx-auto px-6">
+        <div className="grid grid-cols-4 sm:grid-cols-1 gap-10 mb-12 text-left">
+          {/* Column 1: Logo and Info */}
+          <div className="space-y-4">
+            <ClinicCareLogo showTagline={true} />
+            <p className="text-gray-500 text-xs leading-relaxed pt-2">
+              ClinicCare connects you with premier healthcare clinics and verified medical specialists across Chandigarh, Panchkula, and Greater Tricity.
+            </p>
+            <div className="flex gap-2.5 pt-1">
+              <a
+                href="#"
+                className="w-8 h-8 rounded-xl bg-slate-50 border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-blue-600 hover:text-white transition-colors"
+              >
+                <FaFacebookF size={12} />
+              </a>
+              <a
+                href="#"
+                className="w-8 h-8 rounded-xl bg-slate-50 border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-blue-600 hover:text-white transition-colors"
+              >
+                <FaInstagram size={12} />
+              </a>
+              <a
+                href="#"
+                className="w-8 h-8 rounded-xl bg-slate-50 border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-blue-600 hover:text-white transition-colors"
+              >
+                <FaLinkedinIn size={12} />
+              </a>
+            </div>
+          </div>
 
-export default Footer
+          {/* Column 2: Quick Links */}
+          <div>
+            <h4 className="font-bold text-gray-900 text-sm mb-4">
+              Quick Navigation
+            </h4>
+            <ul className="space-y-2.5 text-xs">
+              <li>
+                <Link
+                  to="/"
+                  className="text-gray-600 hover:text-blue-600 transition-colors"
+                >
+                  Home
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/our-doctors"
+                  className="text-gray-600 hover:text-blue-600 transition-colors"
+                >
+                  Our Specialists
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/book-appointment"
+                  className="text-gray-600 hover:text-blue-600 transition-colors"
+                >
+                  Book Appointment
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/near-by-clinic"
+                  className="text-gray-600 hover:text-blue-600 transition-colors"
+                >
+                  Find Clinics on Map
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/about-us"
+                  className="text-gray-600 hover:text-blue-600 transition-colors"
+                >
+                  About Us
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 3: Medical Specialties */}
+          <div>
+            <h4 className="font-bold text-gray-900 text-sm mb-4">
+              Specialized Care
+            </h4>
+            <ul className="space-y-2.5 text-xs text-gray-600">
+              <li>Cardiology &amp; Heart Care</li>
+              <li>Dermatology &amp; Cosmetology</li>
+              <li>Orthopedics &amp; Joint Surgery</li>
+              <li>Dental &amp; Maxillofacial</li>
+              <li>Pediatrics &amp; Child Health</li>
+            </ul>
+          </div>
+
+          {/* Column 4: Contact Info */}
+          <div>
+            <h4 className="font-bold text-gray-900 text-sm mb-4">
+              Tricity Care Center
+            </h4>
+            <ul className="space-y-3 text-xs">
+              <li className="flex items-start gap-2.5">
+                <FaPhoneAlt className="text-blue-600 mt-0.5 shrink-0" size={12} />
+                <span className="text-gray-600">+91 98765 43210</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <FaEnvelope className="text-blue-600 mt-0.5 shrink-0" size={12} />
+                <span className="text-gray-600">support@cliniccare.in</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <FaMapMarkerAlt className="text-blue-600 mt-0.5 shrink-0" size={12} />
+                <span className="text-gray-600">
+                  Sector 17 &amp; Sector 35-C, Chandigarh, India
+                </span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Bottom */}
+        <div className="pt-6 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-400">
+          <p>© {new Date().getFullYear()} ClinicCare. All rights reserved.</p>
+          <p>Verified Healthcare Network for Tricity</p>
+        </div>
+      </div>
+    </footer>
+  );
+};
+
+export default Footer;

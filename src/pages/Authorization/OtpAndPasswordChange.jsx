@@ -1,32 +1,43 @@
-import { useEffect, useRef, useState } from "react";
-import { FaRegEye, FaRegEyeSlash } from "react-icons/fa";
-import otpverify from "../../assets/otpverify.png";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  FaLock,
+  FaRegEye,
+  FaRegEyeSlash,
+  FaArrowRight,
+  FaChevronLeft,
+  FaRedoAlt,
+  FaShieldAlt,
+} from "react-icons/fa";
+import { MdOutlineSecurity, MdLockReset } from "react-icons/md";
+import { HiOutlineSparkles } from "react-icons/hi2";
 import { getSessionStorage } from "../../Utils/SessionStorage";
 import { hideLoader, showLoader } from "../../redux/Slices/LoaderState";
 import { showAlert } from "../../redux/Slices/AlertToggleState";
 import { useDispatch } from "react-redux";
-import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { forgetPasswordUsingEmailApi, resetPasswordUsingEmailApi } from "../../Utils/services/apis/CommonApi";
 import { passwordMatcherValidation } from "../../Utils/services/FormValidation/CommonValidation";
+import ClinicCareLogo from "../../components/Common/ClinicCareLogo";
 
 const OtpAndPasswordChange = () => {
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const [cooldown, setCooldown] = useState(0); 
   const [reEnterPasswordVisible, setReEnterPasswordVisible] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const [otp, setOtp] = useState(new Array(6).fill(""));
+
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const email = getSessionStorage("email");
   const inputRefs = useRef([]);
+
   const {
     handleSubmit,
     register,
     formState: { errors },
   } = useForm({ resolver: yupResolver(passwordMatcherValidation) });
 
-  // Auto-focus on the first OTP box
   useEffect(() => {
     if (inputRefs.current[0]) {
       inputRefs.current[0].focus();
@@ -34,18 +45,13 @@ const OtpAndPasswordChange = () => {
   }, []);
 
   useEffect(() => {
-    const isOtpValid = otp.every((digit) => digit !== "") && otp.length === 6;
-    if (!isOtpValid) {
-      dispatch(showAlert({ message: "Please enter a 6-digit OTP", type: "warning" }));
-      return;
-    } else {
-      if (Object.keys(errors).length > 0) {
-        const firstError = Object.values(errors)[0].message;
+    if (Object.keys(errors).length > 0) {
+      const firstError = Object.values(errors)[0]?.message;
+      if (firstError) {
         dispatch(showAlert({ message: firstError, type: "warning" }));
-        return;
       }
     }
-  }, [errors]);
+  }, [errors, dispatch]);
 
   useEffect(() => {
     let timer;
@@ -59,57 +65,104 @@ const OtpAndPasswordChange = () => {
     };
   }, [cooldown]);
 
-  const handleBackspace = (e, index) => {
-    if (e.key === "Backspace" && !otp[index] && index > 0) {
-      inputRefs.current[index - 1].focus();
-    }
-  };
-
-  const togglePasswordVisibility = () => {
-    setPasswordVisible(!passwordVisible);
-  };
-
-  const toggleReEnterPasswordVisibility = () => {
-    setReEnterPasswordVisible(!reEnterPasswordVisible);
-  };
-
   const handleOtpChange = (e, index) => {
     const value = e.target.value;
-    if (/^\d?$/.test(value)) {
-      const newOtp = [...otp];
-      newOtp[index] = value;
-      setOtp(newOtp);
+    const digit = value.replace(/\D/g, "").slice(-1);
 
-      if (value !== "" && index < otp.length - 1) {
-        inputRefs.current[index + 1].focus();
-      }
+    const newOtp = [...otp];
+    newOtp[index] = digit;
+    setOtp(newOtp);
+
+    if (digit !== "" && index < otp.length - 1) {
+      inputRefs.current[index + 1]?.focus();
     }
+  };
+
+  const handleKeyDown = (e, index) => {
+    if (e.key === "Backspace") {
+      if (!otp[index] && index > 0) {
+        inputRefs.current[index - 1]?.focus();
+      }
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    } else if (e.key === "ArrowRight" && index < otp.length - 1) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e) => {
+    e.preventDefault();
+    const pastedData = e.clipboardData.getData("text");
+    const digits = pastedData.replace(/\D/g, "").slice(0, 6).split("");
+
+    if (digits.length === 0) return;
+
+    const newOtp = [...otp];
+    digits.forEach((digit, i) => {
+      newOtp[i] = digit;
+    });
+    setOtp(newOtp);
+
+    const nextFocusIndex = Math.min(digits.length, 5);
+    inputRefs.current[nextFocusIndex]?.focus();
   };
 
   const onSubmit = async (formData) => {
     const isOtpValid = otp.every((digit) => digit !== "") && otp.length === 6;
 
     if (!isOtpValid) {
-      dispatch(showAlert({ message: "Please enter a 6-digit OTP", type: "warning" }));
+      dispatch(showAlert({ message: "Please enter the 6-digit OTP code", type: "warning" }));
       return;
     }
-  
+
     if (!email) {
-      dispatch(showAlert({ message: "Please retry login api", type: "warning" }));
+      dispatch(showAlert({ message: "Session expired. Please request OTP again.", type: "warning" }));
+      navigate("/auth/forgetpassword");
       return;
     }
+
+    const body = {
+      email,
+      otp: otp.join(""),
+      password: formData.password,
+    };
+
     dispatch(showLoader());
     try {
-      const otpValue = otp.join("");
-
-      let body = { email, otp: otpValue, password: formData.password };
-      let res = await resetPasswordUsingEmailApi(body);
-      dispatch(showAlert({ message: res.message, type: "success" }));
+      const res = await resetPasswordUsingEmailApi(body);
+      dispatch(showAlert({ message: res.message || "Password updated successfully!", type: "success" }));
       setTimeout(() => {
         navigate("/auth/login");
-      }, 2000);
+      }, 1500);
     } catch (error) {
-      dispatch(showAlert({ message: error?.response?.data?.message, type: "failed" }));
+      console.error(error);
+      dispatch(
+        showAlert({
+          message: error?.response?.data?.message || "Failed to reset password. Check OTP code.",
+          type: "failed",
+        })
+      );
+    } finally {
+      dispatch(hideLoader());
+    }
+  };
+
+  const resendOtp = async () => {
+    if (cooldown > 0) return;
+    if (!email) {
+      dispatch(showAlert({ message: "Session expired. Please try again.", type: "warning" }));
+      navigate("/auth/forgetpassword");
+      return;
+    }
+
+    dispatch(showLoader());
+    try {
+      const res = await forgetPasswordUsingEmailApi({ email });
+      dispatch(showAlert({ message: res.message || "New OTP sent to your email.", type: "success" }));
+      setCooldown(60);
+    } catch (error) {
+      console.error(error);
+      dispatch(showAlert({ message: error?.response?.data?.message || "Failed to resend OTP", type: "failed" }));
     } finally {
       dispatch(hideLoader());
     }
@@ -121,106 +174,168 @@ const OtpAndPasswordChange = () => {
     return `${minutes}:${secs < 10 ? `0${secs}` : secs}`;
   };
 
-  // Resend OTP
-  const resendOtp = async () => {
-    if (!email) {
-      dispatch(showAlert({ message: "Please retry registration again", type: "warning" }));
-      return;
-    }
-    if (cooldown > 0) return; 
-    dispatch(showLoader());
-    try {
-      let body = { email };
-      let res = await forgetPasswordUsingEmailApi(body);
-      dispatch(showAlert({ message: res.message, type: "success" }));
-      setCooldown(15 * 60);
-    } catch (error) {
-      dispatch(showAlert({ message: error?.response?.data?.message, type: "failed" }));
-    } finally {
-      dispatch(hideLoader());
-    }
-  };
+  const maskedEmail = email
+    ? email.replace(/^(.)(.*)(@.*)$/, (_, a, b, c) => a + "*".repeat(Math.max(b.length, 3)) + c)
+    : "your registered email";
 
   return (
-    <div className="flex justify-center items-center mt-7 gap-32">
-      <div className="w-[37%] flex justify-center items-center">
-        <img src={otpverify} alt="OTP Verification" className="w-full object-cover ml-56" />
+    <div className="min-h-screen flex flex-col md:flex-row bg-slate-50 font-sans">
+      {/* Left Column */}
+      <div className="hidden lg:flex lg:w-5/12 bg-slate-900 text-white p-12 flex-col justify-between relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative z-10">
+          <Link to="/" className="inline-block bg-white/10 backdrop-blur-md px-4 py-2 rounded-2xl border border-white/15">
+            <img src="/logo.png" alt="ClinicCare" className="h-10 object-contain brightness-0 invert" />
+          </Link>
+        </div>
+
+        <div className="relative z-10 space-y-6 my-auto max-w-md">
+          <div className="inline-flex items-center gap-2 bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full text-xs font-bold border border-blue-400/30">
+            <HiOutlineSparkles className="text-blue-400" /> Password Security
+          </div>
+
+          <h2 className="text-3xl font-extrabold leading-snug tracking-tight text-white">
+            Set Your New Password &amp; Restore Access.
+          </h2>
+
+          <p className="text-xs text-slate-400 leading-relaxed">
+            Enter the 6-digit OTP received on your email along with your chosen password to restore secure account access.
+          </p>
+        </div>
+
+        <div className="relative z-10 flex items-center gap-2 text-xs text-slate-400">
+          <MdOutlineSecurity className="text-blue-400 text-base" />
+          <span>256-Bit SSL Encrypted Account Portal</span>
+        </div>
       </div>
-      <div className="w-1/2 flex justify-center items-center">
-        <div className="border rounded-lg p-8 mr-56" style={{ borderColor: "#d3d3d3" }}>
-          <form onSubmit={handleSubmit(onSubmit)}>
-            <h2 className="text-2xl font-bold mb-6 text-black-700 border-b-2 border-black-200 pb-4">OTP Verification</h2>
-            <p className="mb-4">Please enter the 6-digit OTP sent to your registered email.</p>
-            <div className="mb-4 flex space-x-2">
-              {otp.map((digit, index) => (
-                <input
-                  key={index}
-                  type="text"
-                  value={digit}
-                  onChange={(e) => handleOtpChange(e, index)}
-                  onKeyDown={(e) => handleBackspace(e, index)}
-                  maxLength="1"
-                  ref={(el) => (inputRefs.current[index] = el)}
-                  className="w-12 h-12 text-center border border-[#004AAD] rounded-md focus:outline-none focus:ring-[#004AAD] focus:border-[#004AAD]"
-                />
-              ))}
+
+      {/* Right Column */}
+      <div className="flex-1 flex flex-col justify-between p-6 sm:p-12 lg:p-16">
+        <div className="flex items-center justify-between mb-6">
+          <Link
+            to="/auth/login"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-600 bg-white hover:bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200 shadow-xs transition-colors"
+          >
+            <FaChevronLeft className="text-[10px]" /> Back to Sign In
+          </Link>
+        </div>
+
+        <div className="max-w-md w-full mx-auto my-auto space-y-6">
+          <div className="text-center space-y-2">
+            <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mx-auto border border-blue-100 shadow-xs mb-3">
+              <MdLockReset />
             </div>
+
+            <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Reset Your Password
+            </h1>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+              We&apos;ve sent an OTP code to <strong className="text-slate-800">{maskedEmail}</strong>.
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit(onSubmit)} className="bg-white p-6 md:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
+            {/* OTP Section */}
             <div>
-              {cooldown === 0 ? (
-                <p onClick={resendOtp} className="text-sm cursor-pointer text-[#004AAD] hover:underline font-medium text-right">
-                  Resend OTP?
-                </p>
-              ) : (
-                <p className="text-sm font-medium text-right text-gray-500">Resend OTP in {formatTime(cooldown)}</p>
-              )}
-            </div>
-            <div className="mb-4 relative">
-              <label htmlFor="new-password" className="block text-sm text-gray-700 font-medium">
-                Enter New Password:
+              <label className="block text-center text-xs font-bold text-slate-700 mb-2 uppercase tracking-wider">
+                Enter 6-Digit Code
               </label>
-              <input
-                type={passwordVisible ? "text" : "password"}
-                id="new-password"
-                name="password"
-                {...register("password")}
-                autoComplete="off"
-                className="mt-1 block w-full px-3 py-2 border border-[#004AAD] rounded-md focus:outline-none focus:ring-[#004AAD] focus:border-[#004AAD]"
-              />
-              <div className="absolute inset-y-0 right-0 top-[35%] pr-3 flex items-center text-sm leading-5">
-                {passwordVisible ? (
-                  <FaRegEyeSlash onClick={togglePasswordVisibility} className="cursor-pointer text-lg" />
+
+              <div className="flex justify-center items-center gap-2" onPaste={handlePaste}>
+                {otp.map((digit, index) => (
+                  <input
+                    key={index}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="\d*"
+                    maxLength={1}
+                    value={digit}
+                    ref={(el) => (inputRefs.current[index] = el)}
+                    onChange={(e) => handleOtpChange(e, index)}
+                    onKeyDown={(e) => handleKeyDown(e, index)}
+                    className="w-10 h-12 sm:w-11 sm:h-13 text-center text-base sm:text-lg font-bold bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-100 transition-colors"
+                  />
+                ))}
+              </div>
+
+              <div className="mt-2 text-right">
+                {cooldown === 0 ? (
+                  <button
+                    type="button"
+                    onClick={resendOtp}
+                    className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
+                  >
+                    Resend Code
+                  </button>
                 ) : (
-                  <FaRegEye onClick={togglePasswordVisibility} className="cursor-pointer text-lg" />
+                  <span className="text-[11px] text-slate-400">
+                    Resend in {formatTime(cooldown)}
+                  </span>
                 )}
               </div>
             </div>
-            <div className="mb-4 relative">
-              <label htmlFor="re-enter-password" className="block text-sm text-gray-700 font-medium">
-                Re-enter Password:
+
+            {/* New Password */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                New Password <span className="text-rose-500">*</span>
               </label>
-              <input
-                type={reEnterPasswordVisible ? "text" : "password"}
-                id="re-enter-password"
-                name="confirmPassword"
-                autoComplete="off"
-                {...register("confirmPassword")}
-                className="mt-1 block w-full px-3 py-2 border border-[#004AAD] rounded-md focus:outline-none focus:ring-[#004AAD] focus:border-[#004AAD]"
-              />
-              <div className="absolute inset-y-0 right-0 top-[35%] pr-3 flex items-center text-sm leading-5">
-                {reEnterPasswordVisible ? (
-                  <FaRegEyeSlash onClick={toggleReEnterPasswordVisibility} className="cursor-pointer text-lg" />
-                ) : (
-                  <FaRegEye onClick={toggleReEnterPasswordVisibility} className="cursor-pointer text-lg" />
-                )}
+              <div className="relative">
+                <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <input
+                  type={passwordVisible ? "text" : "password"}
+                  placeholder="Enter new password"
+                  {...register("password")}
+                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setPasswordVisible(!passwordVisible)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
+                >
+                  {passwordVisible ? <FaRegEyeSlash /> : <FaRegEye />}
+                </button>
               </div>
             </div>
+
+            {/* Confirm Password */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Confirm New Password <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+                <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <input
+                  type={reEnterPasswordVisible ? "text" : "password"}
+                  placeholder="Re-enter new password"
+                  {...register("confirmPassword")}
+                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setReEnterPasswordVisible(!reEnterPasswordVisible)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
+                >
+                  {reEnterPasswordVisible ? <FaRegEyeSlash /> : <FaRegEye />}
+                </button>
+              </div>
+            </div>
+
             <button
               type="submit"
-              className="w-full py-2 px-4 border border-transparent rounded-md text-white bg-[#004AAD] hover:bg-[#003080] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#004AAD]"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 px-6 rounded-xl text-xs font-bold shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer mt-2"
             >
-              Verify and Change Password
+              <span>Save Password &amp; Login</span>
+              <FaArrowRight className="text-[10px]" />
             </button>
           </form>
+        </div>
+
+        <div className="text-center text-[11px] text-slate-400 mt-8">
+          &copy; {new Date().getFullYear()} ClinicCare. All rights reserved.
         </div>
       </div>
     </div>

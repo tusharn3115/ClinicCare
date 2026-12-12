@@ -1,69 +1,93 @@
-import { useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-// Optional: Custom icon for the marker
-const locationIcon = new L.Icon({
-    iconUrl: "https://cdn-icons-png.flaticon.com/512/684/684908.png", // URL of the custom icon
-    iconSize: [32, 32], // Size of the icon
-    iconAnchor: [16, 32], // Point of the icon which will correspond to marker's location
-    popupAnchor: [0, -32], // Point from which the popup should open relative to the iconAnchor
+// Custom SVG Pin for modern medical map markers
+const locationIcon = new L.DivIcon({
+  className: "custom-leaflet-marker",
+  html: `
+    <div style="background-color: #2563eb; color: white; width: 34px; height: 34px; border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(37,99,235,0.4); border: 2px solid white;">
+      <svg style="width: 18px; height: 18px; fill: white;" viewBox="0 0 24 24">
+        <path d="M19 10.5V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v4.5C3.34 11.78 2.25 13.76 2.25 16c0 3.31 2.69 6 6 6h7.5c3.31 0 6-2.69 6-6 0-2.24-1.09-4.22-2.75-5.5zM11 7h2v3h3v2h-3v3h-2v-3H8v-2h3V7z"/>
+      </svg>
+    </div>
+  `,
+  iconSize: [34, 34],
+  iconAnchor: [17, 17],
+  popupAnchor: [0, -20],
 });
 
-const ClinicMapComponent = ({ clinicData, status }) => {
-    const mapRef = useRef(null); // Reference for the map container
+const ClinicMapComponent = ({ clinicData = [] }) => {
+  const mapRef = useRef(null);
+  const mapInstanceRef = useRef(null);
 
-    useEffect(() => {
-        if (!mapRef.current || !clinicData?.length) return; // Wait until mapRef and data are available
+  useEffect(() => {
+    if (!mapRef.current || !clinicData.length) return;
 
-        // Create the map and set its initial view
-        const map = L.map(mapRef.current).setView(
-            [clinicData[0].lat, clinicData[0].long],
-            13
-        );
+    if (mapInstanceRef.current) {
+      mapInstanceRef.current.remove();
+      mapInstanceRef.current = null;
+    }
 
-        // Add a tile layer
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom: 19,
-            attribution: "© OpenStreetMap",
-        }).addTo(map);
+    const defaultLat = clinicData[0]?.lat || 30.7333;
+    const defaultLng = clinicData[0]?.long || 76.7794;
 
-        // Add markers for each clinic
-        clinicData.forEach((clinic) => {
-            const { lat, long, name, address, doctorId } = clinic;
+    const map = L.map(mapRef.current, {
+      scrollWheelZoom: false,
+    }).setView([defaultLat, defaultLng], 12);
 
-            // Create a popup with the clinic and doctor details
-            const popupContent = `
-        <div>
-          <strong>Clinic Name:</strong> ${name}<br />
-          <strong>Doctor:</strong> ${doctorId.name}<br />
-          <strong>Address:</strong> ${address}
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "© OpenStreetMap contributors",
+    }).addTo(map);
+
+    const markers = [];
+
+    clinicData.forEach((clinic) => {
+      if (!clinic.lat || !clinic.long) return;
+
+      const doctorName = clinic.doctorId?.name
+        ? `Dr. ${clinic.doctorId.name}`
+        : "Consultant Physician";
+
+      const popupContent = `
+        <div style="font-family: sans-serif; padding: 4px; min-width: 180px;">
+          <h4 style="margin: 0 0 4px 0; font-size: 14px; font-weight: 800; color: #0f172a;">${clinic.name}</h4>
+          <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 600; color: #2563eb;">${doctorName}</p>
+          <p style="margin: 0 0 8px 0; font-size: 11px; color: #64748b;">${clinic.address}, ${clinic.city || ""}</p>
+          <a href="/about-clinic/${clinic._id}" style="display: inline-block; background-color: #2563eb; color: white; padding: 4px 10px; border-radius: 8px; font-size: 10px; font-weight: 700; text-decoration: none;">View Clinic →</a>
         </div>
       `;
 
-            // Add marker with popup
-            L.marker([lat, long], { icon: locationIcon })
-                .addTo(map)
-                .bindPopup(popupContent);
-        });
+      const marker = L.marker([clinic.lat, clinic.long], { icon: locationIcon })
+        .addTo(map)
+        .bindPopup(popupContent);
 
-        // Cleanup on component unmount
-        return () => {
-            map.off();
-            map.remove();
-        };
-    }, [clinicData]);
+      markers.push([clinic.lat, clinic.long]);
+    });
 
-    return (
-        <div>
-            <h2 className="mb-2 font-medium text-2xl">{(status) ? "Near By Clinics In 10 Km Range" : "All Clinic Location"}</h2>
-            <div
-                ref={mapRef}
-                id="map"
-                style={{ height: "550px", width: "100%", borderRadius: "10px"}}
-            ></div>
-        </div>
-    );
+    if (markers.length > 1) {
+      const bounds = L.latLngBounds(markers);
+      map.fitBounds(bounds, { padding: [40, 40] });
+    }
+
+    mapInstanceRef.current = map;
+
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+    };
+  }, [clinicData]);
+
+  return (
+    <div
+      ref={mapRef}
+      id="map"
+      className="w-full h-[420px] md:h-[480px] bg-slate-100 z-0"
+    />
+  );
 };
 
 export default ClinicMapComponent;

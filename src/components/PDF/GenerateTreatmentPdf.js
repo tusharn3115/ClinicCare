@@ -289,10 +289,14 @@ export const GenerateAppointmentPdf = (data) => {
     addSectionTitle("Clinic Details");
 
     // Adding clinic address and details
-    addContent("Clinic Name", data.clinicDetails.name);
-    addContent("Address", `${data.clinicDetails.address}, ${data.clinicDetails.fullAddress.city}, ${data.clinicDetails.fullAddress.state}`);
-    addContent("Postcode", data.clinicDetails.fullAddress.postcode);
-    addContent("Contact", data.clinicDetails.contactNumber);
+    const city = typeof data.clinicDetails?.fullAddress === "object" && data.clinicDetails?.fullAddress?.city ? `, ${data.clinicDetails.fullAddress.city}` : "";
+    const state = typeof data.clinicDetails?.fullAddress === "object" && data.clinicDetails?.fullAddress?.state ? `, ${data.clinicDetails.fullAddress.state}` : "";
+    const postcode = (typeof data.clinicDetails?.fullAddress === "object" ? data.clinicDetails?.fullAddress?.postcode : null) || data.clinicDetails?.postcode || "160017";
+
+    addContent("Clinic Name", data.clinicDetails?.name || "ClinicCare Facility");
+    addContent("Address", `${data.clinicDetails?.address || "Chandigarh"}${city}${state}`);
+    addContent("Postcode", postcode);
+    addContent("Contact", data.clinicDetails?.contactNumber || "N/A");
 
     // Button Text and Padding
     const buttonText = "View Location in Map";
@@ -313,7 +317,9 @@ export const GenerateAppointmentPdf = (data) => {
     doc.text(buttonText, textX, textY);
 
     // Create the link for the button (Google Maps link)
-    const mapUrl = `https://www.google.com/maps?q=${data.clinicDetails.lat},${data.clinicDetails.long}`;
+    const lat = data.clinicDetails?.lat || 30.7333;
+    const long = data.clinicDetails?.long || 76.7794;
+    const mapUrl = `https://www.google.com/maps?q=${lat},${long}`;
     doc.link(10, buttonY, buttonWidth, buttonHeight, { url: mapUrl }); // Set clickable area for button
 
     // Increment currentY to move below the button for further content
@@ -323,11 +329,11 @@ export const GenerateAppointmentPdf = (data) => {
   // Add Transaction Details
   const addTransactionDetails = () => {
     addSectionTitle("Transaction Details");
-    addContent("Transaction ID", data.transactionDetails.txnId);
-    addContent("Amount", `${(data.transactionDetails.amount / 100).toFixed(2)}`);
-    addContent("Platform Fee", `${data.transactionDetails.platformFee}`);
-    addContent("Total Amount", `${data.transactionDetails.totalAmount}`);
-    addContent("Payment Status", data.transactionDetails.responseCode);
+    addContent("Transaction ID", data.transactionDetails?.txnId || "N/A");
+    addContent("Amount", `INR ${data.transactionDetails?.amount || 0}`);
+    addContent("Platform Fee", `INR ${data.transactionDetails?.platformFee || 0}`);
+    addContent("Total Amount", `INR ${data.transactionDetails?.totalAmount || 0}`);
+    addContent("Payment Status", data.transactionDetails?.responseCode || "SUCCESS");
   };
 
   // Generate PDF Content
@@ -342,7 +348,10 @@ export const GenerateAppointmentPdf = (data) => {
 
   generatePage();
 
-  const fileName = `${data.patientDetails.name.replace(/\s+/g, "_")}_${data.appointmentDetails.date.replace(/-/g, "")}_Appointment_${data.appointmentDetails.appointmentNumber}.pdf`;
+  const patientName = data.patientDetails?.name || "Patient";
+  const appDate = data.appointmentDetails?.date ? String(data.appointmentDetails.date).replace(/-/g, "") : "Record";
+  const appNumber = data.appointmentDetails?.appointmentNumber || "Slip";
+  const fileName = `${patientName.replace(/\s+/g, "_")}_${appDate}_Appointment_${appNumber}.pdf`;
   doc.save(fileName);
 };
 export const GenerateTreatmentReportUserPdf = (data) => {
@@ -364,9 +373,9 @@ export const GenerateTreatmentReportUserPdf = (data) => {
     doc.text("Personal Medical Record", pageWidth / 2, 15, { align: "center" });
 
     doc.setFontSize(10);
-    doc.text(`Doctor: ${data.doctor.name}`, 10, 25);
-    doc.text(`Specialization: ${data.doctor.specialization}`, 80, 25);
-    doc.text(`Date: ${data.appointment.appointmentDate}`, pageWidth - 10, 25, { align: "right" });
+    doc.text(`Doctor: ${data.doctor?.name || "Specialist"}`, 10, 25);
+    doc.text(`Specialization: ${data.doctor?.specialization || "General"}`, 80, 25);
+    doc.text(`Date: ${data.appointment?.appointmentDate || "N/A"}`, pageWidth - 10, 25, { align: "right" });
   };
 
   // Add Footer
@@ -378,10 +387,10 @@ export const GenerateTreatmentReportUserPdf = (data) => {
 
     doc.setFontSize(10);
     doc.setTextColor(255, 255, 255);
-    doc.text(`Prepared by ${data.clinic.name}, ${data.clinic.address}`, 10, footerY + 10);
-    doc.text(`Clinic Postcode: ${data.clinic.pincode}`, 10, footerY + 20);
+    doc.text(`Prepared by ${data.clinic?.name || "ClinicCare"}, ${data.clinic?.address || ""}`, 10, footerY + 10);
+    doc.text(`Clinic Postcode: ${data.clinic?.pincode || "160017"}`, 10, footerY + 20);
 
-    if (data.doctor.signatureUrl) {
+    if (data.doctor?.signatureUrl) {
       doc.addImage(data.doctor.signatureUrl, "PNG", pageWidth - 40, footerY + 5, 30, 15);
     }
   };
@@ -421,11 +430,11 @@ export const GenerateTreatmentReportUserPdf = (data) => {
   // Add Patient Information
   const addPatientInfo = () => {
     addSectionTitle("Patient Information");
-    addContent("Name", data.user.name);
-    addContent("Birthday", data.user.dob.split("T")[0]);
-    addContent("Gender", data.user.gender);
-    addContent("Email", data.user.email);
-    addContent("Phone", data.user.mobile);
+    addContent("Name", data.user?.name || "Patient");
+    addContent("Birthday", data.user?.dob ? String(data.user.dob).split("T")[0] : "N/A");
+    addContent("Gender", data.user?.gender || "N/A");
+    addContent("Email", data.user?.email || "N/A");
+    addContent("Phone", data.user?.mobile || "N/A");
   };
 
   // Add Appointment Details
@@ -433,28 +442,29 @@ export const GenerateTreatmentReportUserPdf = (data) => {
     addSectionTitle("Appointment Details");
     addContent("Appointment Number", data.appointment?.appointmentNumber?.toString() || "N/A");
 
-    addContent("Date", data.appointment.appointmentDate);
-    addContent("Time", data.appointment.appointmentTime);
-    addContent("Treatment", data.appointment.service.treatmentName);
-    addContent("Specialty", data.appointment.service.specialty);
+    addContent("Date", data.appointment?.appointmentDate || "N/A");
+    addContent("Time", data.appointment?.appointmentTime || "N/A");
+    addContent("Treatment", data.appointment?.service?.treatmentName || "Consultation");
+    addContent("Specialty", data.appointment?.service?.specialty || "General Medicine");
   };
 
   // Add Transaction Details
   const addTransactionDetails = () => {
     addSectionTitle("Transaction Details");
-    addContent("Transaction ID", data.transactionDetails.txnId);
-    addContent("Amount", `${(data.transactionDetails.amount / 100).toFixed(2)}`);
-    addContent("Platform Fee", ` ${data.transactionDetails.platformFee}`);
-    addContent("Total Amount", ` ${data.transactionDetails.totalAmount}`);
-    addContent("Payment Status", data.transactionDetails.methodRes.data.responseCode);
+    addContent("Transaction ID", data.transactionDetails?.txnId || "N/A");
+    addContent("Amount", `INR ${data.transactionDetails?.amount || 0}`);
+    addContent("Platform Fee", `INR ${data.transactionDetails?.platformFee || 0}`);
+    addContent("Total Amount", `INR ${data.transactionDetails?.totalAmount || 0}`);
+    const resCode = data.transactionDetails?.methodRes?.data?.responseCode || "SUCCESS";
+    addContent("Payment Status", resCode);
   };
 
   // Add Medical Details
   const addMedicalDetails = () => {
     addSectionTitle("Medical Details");
-    addContent("Disease", data.treatmentDetails.diseaseName);
-    addContent("Symptoms", data.treatmentDetails.symptoms);
-    addContent("Follow-up Date", data.treatmentDetails.followUpDate.split("T")[0]);
+    addContent("Disease", data.treatmentDetails?.diseaseName || "Medical Review");
+    addContent("Symptoms", data.treatmentDetails?.symptoms || "Routine Consultation");
+    addContent("Follow-up Date", data.treatmentDetails?.followUpDate ? String(data.treatmentDetails.followUpDate).split("T")[0] : "N/A");
 
     // Handling Notes with wrapping and dynamic page breaks
     const notes = data.treatmentDetails.notes || "None";

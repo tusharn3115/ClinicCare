@@ -1,85 +1,122 @@
-import { useEffect } from "react";
-import { FaRegHospital } from "react-icons/fa";
-import LeftNavLink from "../Common/LeftNavLink";
+import React, { useEffect } from "react";
+import { NavLink } from "react-router-dom";
+import { FaRegHospital, FaListAlt, FaHospitalUser, FaUserInjured } from "react-icons/fa";
 import { BiClinic } from "react-icons/bi";
+import { FaClipboardList, FaUserPlus } from "react-icons/fa6";
+import { MdOutlineHomeRepairService, MdVerified } from "react-icons/md";
+import { RiCalendarScheduleLine, RiMoneyRupeeCircleLine } from "react-icons/ri";
+import { GrSchedule } from "react-icons/gr";
+import LeftNavLink from "../Common/LeftNavLink";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchMyDoctorDetails } from "../../redux/Slices/getMyDetailsDoctorSlice";
-import { FaListAlt } from "react-icons/fa";
-import { FaHospitalUser } from "react-icons/fa";
-import { FaClipboardList } from "react-icons/fa6";
-import { MdOutlineHomeRepairService } from "react-icons/md";
-import { RiCalendarScheduleLine } from "react-icons/ri";
-import { GrSchedule } from "react-icons/gr";
-import { FaUserInjured } from "react-icons/fa";
-import { FaUserPlus } from "react-icons/fa6";
-import { FcMoneyTransfer } from "react-icons/fc";
-import UserNav from "../../pages/UserDashboard/UserNav";
 
 const DoctorNavbar = () => {
   const dispatch = useDispatch();
-
   const { getMyDoctorDetails } = useSelector((state) => state.getMyDetailsDoctor);
+
   useEffect(() => {
     dispatch(fetchMyDoctorDetails());
   }, [dispatch]);
+
+  const doctorData = getMyDoctorDetails?.data;
+  const doctorName = doctorData?.name ? `Dr. ${doctorData.name}` : "Doctor Portal";
+  const doctorSpec = doctorData?.specialization || "Medical Specialist";
+  const profileUrl =
+    doctorData?.profileUrl ||
+    "https://images.pexels.com/photos/8376277/pexels-photo-8376277.jpeg?auto=compress&cs=tinysrgb&w=300";
+
   return (
-    <div className="shadow-lg">
-      <section className="bg-[#FFFFFF] pb-4 px-4 border-b-[1px] border-black-200">
-        <div className="flex items-center ml-1 mt-10">
-          <img src={getMyDoctorDetails?.data?.profileUrl} alt="Admin" className="h-[4.6rem] w-[4.6rem] mr-4 rounded-full object-cover object-top shadow-md" />
-          <div>
-            <h1 className="text-xl font-semibold">{getMyDoctorDetails?.data?.name}</h1>
-            <p className="text-sm">Doctor</p>
+    <aside className="w-68 min-h-[calc(100vh-80px)] bg-white border-r border-slate-200/80 p-5 flex flex-col justify-between flex-shrink-0 no-scrollbar">
+      <div className="space-y-6">
+        {/* Doctor Profile Header Box */}
+        <div className="bg-slate-50 p-4 rounded-3xl border border-slate-200/80 text-center relative group">
+          <div className="relative inline-block mx-auto mb-2">
+            <img
+              src={profileUrl}
+              alt={doctorName}
+              className="w-16 h-16 rounded-2xl object-cover border-2 border-white shadow-xs mx-auto"
+            />
+            <span className="absolute -bottom-1 -right-1 bg-emerald-500 text-white p-1 rounded-full text-[10px] shadow-xs">
+              <MdVerified />
+            </span>
           </div>
+
+          <h2 className="text-sm font-bold text-slate-900 truncate px-1" title={doctorName}>
+            {doctorName}
+          </h2>
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100 mt-1 max-w-[90%] truncate">
+            {doctorSpec}
+          </span>
         </div>
-      </section>
-      <section className="h-full w-[17rem] py-5 flex-grow bg-[#FFFFFF]">
-        <nav className="flex flex-col justify-between">
+
+        {/* Navigation Menu */}
+        <nav className="space-y-1.5">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 py-1">
+            Doctor Workspace
+          </div>
+
           <LeftNavLink
-            link="/doctor"
-            title="Clinic"
-            icons={<FaRegHospital className=" icon text-2xl text-black-800" />}
+            title="Clinics"
+            icons={<FaRegHospital className="text-base" />}
             submenuItems={[
-              { link: "/doctor/add-clinic-page1", title: "Add Clinic", icon: <BiClinic className=" icon text-2xl text-black-800" /> },
-              { link: "/doctor/clinics-list?page=1&limit=10", title: "Clinic List", icon: <FaListAlt className=" icon text-2xl text-black-800" /> },
-              // { link: "/doctor/update-clinic", title: "Update Clinic", icon: <FaRegEdit className=" icon text-2xl text-black-800" /> },
+              { link: "/doctor/add-clinic-page1", title: "Add Clinic", icon: <BiClinic /> },
+              { link: "/doctor/clinics-list?page=1&limit=10", title: "Clinic List", icon: <FaListAlt /> },
             ]}
           />
+
           <LeftNavLink
-            link="/doctor"
             title="Services"
-            icons={<MdOutlineHomeRepairService className=" icon text-2xl text-black-800" />}
+            icons={<MdOutlineHomeRepairService className="text-base" />}
             submenuItems={[
-              { link: "/doctor/add-services", title: "Add Services", icon: <FaHospitalUser className=" icon text-2xl text-black-800" /> },
-              { link: "/doctor/services-list?page=1&limit=10", title: "View Services", icon: <FaClipboardList className=" icon text-2xl text-black-800" /> },
+              { link: "/doctor/add-services", title: "Add Services", icon: <FaHospitalUser /> },
+              { link: "/doctor/services-list?page=1&limit=10", title: "View Services", icon: <FaClipboardList /> },
             ]}
           />
+
           <LeftNavLink
-            link="/doctor"
-            title="Appointment"
-            icons={<RiCalendarScheduleLine className=" icon text-2xl text-black-800" />}
+            title="Appointments"
+            icons={<RiCalendarScheduleLine className="text-base" />}
             submenuItems={[
-              { link: "/doctor/todays-appointment?page=1&limit=10&type=all", title: "Today's Appointments", icon: <GrSchedule className=" icon text-2xl text-black-800" /> },
-              { link: "/doctor/appointment-list?page=1&limit=10", title: "All Appointments", icon: <FaClipboardList className=" icon text-2xl text-black-800" /> },
+              { link: "/doctor/todays-appointment?page=1&limit=10&type=all", title: "Today's Schedule", icon: <GrSchedule /> },
+              { link: "/doctor/appointment-list?page=1&limit=10", title: "All Appointments", icon: <FaClipboardList /> },
             ]}
           />
+
           <LeftNavLink
-            link="/doctor"
-            title="Patient"
-            icons={<FaUserInjured className=" icon text-2xl text-black-800" />}
+            title="Patients"
+            icons={<FaUserInjured className="text-base" />}
             submenuItems={[
-              { link: "/doctor/create-patient", title: "Create Patient", icon: <FaUserPlus className=" icon text-2xl text-black-800" /> },
-              { link: "/doctor/patient-list?page=1&limit=10", title: "Patient List", icon: <FaClipboardList className=" icon text-2xl text-black-800" /> },
+              { link: "/doctor/create-patient", title: "Register Patient", icon: <FaUserPlus /> },
+              { link: "/doctor/patient-list?page=1&limit=10", title: "Patient Roster", icon: <FaClipboardList /> },
             ]}
           />
-          <UserNav
-            link="/doctor/transaction-records?page=1&limit=10"
-            title="Transactions"
-            icons={<FcMoneyTransfer className="text-2xl text-black-800" />}
-          />
+
+          {/* Transactions Direct Link */}
+          <NavLink
+            to="/doctor/transaction-records?page=1&limit=10"
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+                isActive
+                  ? "bg-blue-600 text-white shadow-xs"
+                  : "text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+              }`
+            }
+          >
+            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm border border-blue-100 flex-shrink-0">
+              <RiMoneyRupeeCircleLine className="text-base" />
+            </div>
+            <span>Transactions</span>
+          </NavLink>
         </nav>
-      </section>
-    </div>
+      </div>
+
+      {/* Footer Info */}
+      <div className="pt-4 border-t border-slate-100 text-center">
+        <span className="text-[10px] font-bold text-slate-400">
+          ClinicCare Specialist Portal
+        </span>
+      </div>
+    </aside>
   );
 };
 
