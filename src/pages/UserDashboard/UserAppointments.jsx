@@ -24,52 +24,60 @@ const UserAppointments = () => {
   }, [activeTabQuery]);
 
   return (
-    <div className="p-6 md:p-10 max-w-6xl">
+    <div className="p-8 lg:p-6 sm:p-4 max-w-6xl w-full mx-auto overflow-x-hidden">
       {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+      <div className="flex flex-row md:flex-col items-end md:items-start justify-between gap-5 md:gap-4 mb-8 sm:mb-6">
         <div>
-          <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-100 mb-2">
-            <HiOutlineSparkles className="text-blue-600" /> Patient Consultation Records
+          <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-100 mb-2.5">
+            <HiOutlineSparkles className="text-blue-600" />
+            <span>Consultation Records</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-3xl sm:text-2xl font-bold text-slate-900 tracking-tight">
             My Appointments
           </h1>
-          <p className="text-xs md:text-sm text-slate-500 mt-1">
-            Track scheduled clinic visits, download digital prescriptions, and review treatment reports.
+          <p className="text-sm sm:text-xs text-slate-500 mt-1.5">
+            Track scheduled visits, download appointment slips, and review treatment reports.
           </p>
         </div>
 
-        {/* Tab Switcher Pills */}
-        <div className="flex items-center bg-slate-100 p-1.5 rounded-2xl border border-slate-200/80 self-start md:self-auto">
+        {/* Sliding Tab Switcher */}
+        <div className="relative grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200/80 md:w-full shrink-0">
+          <div
+            aria-hidden="true"
+            className="cc-tab-pill absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg bg-white shadow-xs pointer-events-none"
+            style={{
+              transform: activeTab === "all" ? "translateX(100%)" : "translateX(0%)",
+            }}
+          />
           <button
             type="button"
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`relative z-10 flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg text-xs font-bold transition-colors duration-200 cursor-pointer whitespace-nowrap ${
               activeTab === "today"
-                ? "bg-white text-blue-600 shadow-sm"
+                ? "text-blue-600"
                 : "text-slate-600 hover:text-slate-900"
             }`}
             onClick={() => handleTabClick("today")}
           >
-            <FaCalendarDay className="text-xs" />
-            <span>Today&apos;s Schedule</span>
+            <FaCalendarDay className="text-xs shrink-0" />
+            <span>Today</span>
           </button>
           <button
             type="button"
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`relative z-10 flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] rounded-lg text-xs font-bold transition-colors duration-200 cursor-pointer whitespace-nowrap ${
               activeTab === "all"
-                ? "bg-white text-blue-600 shadow-sm"
+                ? "text-blue-600"
                 : "text-slate-600 hover:text-slate-900"
             }`}
             onClick={() => handleTabClick("all")}
           >
-            <FaHistory className="text-xs" />
-            <span>All Records History</span>
+            <FaHistory className="text-xs shrink-0" />
+            <span>All Records</span>
           </button>
         </div>
       </div>
 
       {/* Tab Content */}
-      <div>
+      <div className="cc-panel-enter" key={activeTab}>
         {activeTab === "today" ? <TodaysAppointments /> : <AllAppointments />}
       </div>
     </div>

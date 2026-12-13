@@ -1,17 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { FiSearch, FiX } from "react-icons/fi";
 import {
   FaMapMarkerAlt,
   FaDirections,
   FaHospital,
   FaUserMd,
   FaCrosshairs,
-  FaSearch,
-  FaClock,
-  FaChevronRight,
-  FaShieldAlt,
 } from "react-icons/fa";
-import { MdVerified, MdOutlineMedicalServices } from "react-icons/md";
 import { HiOutlineSparkles } from "react-icons/hi2";
 import ClinicMapComponent from "../../components/ClinicMapComponent";
 import { showAlert } from "../../redux/Slices/AlertToggleState";
@@ -26,15 +22,17 @@ const NearByClinic = () => {
   const dispatch = useDispatch();
   const [allClinics, setAllClinics] = useState([]);
   const [displayedClinics, setDisplayedClinics] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [selectedCity, setSelectedCity] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [isNearbyMode, setIsNearbyMode] = useState(false);
 
   const fetchAllClinics = async () => {
     try {
+      setIsLoading(true);
       dispatch(showLoader());
       const res = await findAllClinicInMapApi();
-      if (res?.status && res?.data) {
+      if (res?.status && Array.isArray(res?.data)) {
         setAllClinics(res.data);
         setDisplayedClinics(res.data);
       } else {
@@ -43,20 +41,25 @@ const NearByClinic = () => {
       }
     } catch (error) {
       console.error(error);
+      setAllClinics([]);
+      setDisplayedClinics([]);
       dispatch(
         showAlert({ message: "Error fetching clinics.", type: "failed" })
       );
     } finally {
+      setIsLoading(false);
       dispatch(hideLoader());
     }
   };
 
   const fetchNearbyClinics = async (latitude, longitude) => {
     try {
+      setIsLoading(true);
       dispatch(showLoader());
       const res = await findNearbyClinicsApi(latitude, longitude);
       if (res?.status && res.data?.length > 0) {
         setDisplayedClinics(res.data);
+        setSelectedCity("All");
         setIsNearbyMode(true);
         dispatch(
           showAlert({
@@ -79,6 +82,7 @@ const NearByClinic = () => {
         showAlert({ message: "Error fetching nearby clinics.", type: "failed" })
       );
     } finally {
+      setIsLoading(false);
       dispatch(hideLoader());
     }
   };
@@ -127,131 +131,174 @@ const NearByClinic = () => {
 
   const openGoogleMaps = (lat, lng) => {
     if (!lat || !lng) return;
-    const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
-    window.open(googleMapsUrl, "_blank");
+    window.open(`https://www.google.com/maps?q=${lat},${lng}`, "_blank");
   };
 
-  // Filter clinics by city and search query
-  const filteredClinics = (isNearbyMode ? displayedClinics : allClinics).filter(
-    (clinic) => {
+  const activeSource = isNearbyMode ? displayedClinics : allClinics;
+
+  // Derive unique cities dynamically from loaded clinics
+  const dynamicCities = useMemo(() => {
+    const set = new Set();
+    activeSource.forEach((clinic) => {
+      const city = clinic?.city?.trim();
+      if (city) set.add(city);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [activeSource]);
+
+  const filteredClinics = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return activeSource.filter((clinic) => {
       const matchesCity =
         selectedCity === "All" ||
         clinic.city?.toLowerCase() === selectedCity.toLowerCase();
       const matchesSearch =
-        !searchQuery ||
-        clinic.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        clinic.address?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        clinic.doctorId?.name?.toLowerCase().includes(searchQuery.toLowerCase());
+        !query ||
+        clinic.name?.toLowerCase().includes(query) ||
+        clinic.address?.toLowerCase().includes(query) ||
+        clinic.city?.toLowerCase().includes(query) ||
+        clinic.doctorId?.name?.toLowerCase().includes(query);
       return matchesCity && matchesSearch;
+    });
+  }, [activeSource, selectedCity, searchQuery]);
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setSelectedCity("All");
+    if (isNearbyMode) {
+      setIsNearbyMode(false);
+      setDisplayedClinics(allClinics);
     }
-  );
+  };
 
   return (
-    <div className="min-h-screen bg-slate-50/60 font-sans text-gray-800 pb-24">
+    <div className="min-h-screen bg-slate-50/60 font-sans text-gray-800 pb-20 sm:pb-14 overflow-x-hidden">
       {/* Top Banner / Header */}
-      <section className="bg-white border-b border-gray-200 pt-10 pb-8">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <section className="bg-white border-b border-gray-200/80 pt-12 pb-8 sm:pt-8 sm:pb-6">
+        <div className="max-w-7xl mx-auto px-6 sm:px-4">
+          <div className="flex flex-row md:flex-col items-end md:items-start justify-between gap-6 md:gap-5">
             <div>
               <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-100 mb-3">
-                <HiOutlineSparkles className="text-blue-600" /> Tricity Clinic Network
+                <HiOutlineSparkles className="text-blue-600" />
+                <span>Clinic Network</span>
               </div>
-              <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight">
+              <h1 className="text-4xl lg:text-3xl sm:text-2xl font-bold text-gray-900 tracking-tight">
                 Find Partner Clinics
               </h1>
-              <p className="text-xs md:text-sm text-gray-500 mt-2 max-w-xl">
-                Explore accredited healthcare clinics and specialized medical centers across Chandigarh and Panchkula on the interactive map.
+              <p className="text-sm sm:text-xs text-gray-500 mt-2 max-w-xl leading-relaxed">
+                Explore verified clinics on the interactive map, filter by city, or locate facilities within 10 km using GPS.
               </p>
             </div>
 
             {/* Live Location Trigger Button */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-row sm:flex-col items-center gap-2.5 md:w-full shrink-0">
               <button
                 type="button"
                 onClick={getCurrentLocation}
-                className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl text-xs font-bold shadow-sm hover:shadow-md transition-all cursor-pointer"
+                className="cc-btn-lift inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 min-h-[44px] sm:w-full rounded-xl text-xs font-bold shadow-xs cursor-pointer whitespace-nowrap"
               >
                 <FaCrosshairs className="text-sm" />
-                <span>Use My Location (GPS)</span>
+                <span>Use My Location</span>
               </button>
 
               {isNearbyMode && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsNearbyMode(false);
-                    setDisplayedClinics(allClinics);
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-gray-600 bg-slate-100 hover:bg-slate-200 px-4 py-3 rounded-xl border border-gray-200 transition-colors cursor-pointer"
+                  onClick={resetFilters}
+                  className="cc-btn-lift inline-flex items-center justify-center gap-1 text-xs font-semibold text-gray-700 bg-slate-100 hover:bg-slate-200 px-4 py-3 min-h-[44px] sm:w-full rounded-xl border border-gray-200 cursor-pointer whitespace-nowrap"
                 >
-                  Show All
+                  Show All Clinics
                 </button>
               )}
             </div>
           </div>
 
-          {/* Filter Bar (Search + Location Pills) */}
-          <div className="mt-8 pt-6 border-t border-gray-100 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+          {/* Filter Bar */}
+          <div className="mt-7 sm:mt-5 pt-5 border-t border-gray-100 flex flex-row md:flex-col items-center md:items-stretch justify-between gap-4 sm:gap-3">
             {/* Search Input */}
-            <div className="relative flex-1 max-w-md">
-              <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+            <div className="relative flex-1 max-w-md md:max-w-full">
+              <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-base pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by clinic name, doctor, or address..."
-                className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-gray-200 rounded-xl text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                placeholder="Search by clinic, doctor, or address..."
+                aria-label="Search clinics"
+                className="w-full min-h-[42px] pl-10 pr-10 py-2 bg-slate-50 border border-gray-200 rounded-xl text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-100 transition-[border-color,box-shadow,background-color] duration-150"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-700"
+                >
+                  <FiX className="text-base" />
+                </button>
+              )}
             </div>
 
-            {/* City Filter Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {["All", "Chandigarh", "Panchkula"].map((city) => (
+            {/* Dynamic City Filter Pills */}
+            {dynamicCities.length > 0 && (
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
                 <button
-                  key={city}
                   type="button"
-                  onClick={() => setSelectedCity(city)}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    selectedCity === city
-                      ? "bg-blue-600 text-white shadow-sm"
+                  onClick={() => setSelectedCity("All")}
+                  className={`cc-icon-badge px-4 py-2 min-h-[38px] rounded-full text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
+                    selectedCity === "All"
+                      ? "bg-blue-600 text-white shadow-xs"
                       : "bg-slate-50 text-gray-700 hover:bg-slate-100 border border-gray-200"
                   }`}
                 >
-                  {city === "All" ? "All Tricity" : city}
+                  All Cities
                 </button>
-              ))}
-            </div>
+                {dynamicCities.map((city) => (
+                  <button
+                    key={city}
+                    type="button"
+                    onClick={() => setSelectedCity(city)}
+                    className={`cc-icon-badge px-4 py-2 min-h-[38px] rounded-full text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0 ${
+                      selectedCity === city
+                        ? "bg-blue-600 text-white shadow-xs"
+                        : "bg-slate-50 text-gray-700 hover:bg-slate-100 border border-gray-200"
+                    }`}
+                  >
+                    {city}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       {/* Main Content Area */}
-      <div className="max-w-7xl mx-auto px-6 pt-8 space-y-10">
+      <div className="max-w-7xl mx-auto px-6 sm:px-4 pt-8 sm:pt-6 space-y-10 sm:space-y-8">
         {/* Interactive Map Showcase */}
-        <section className="bg-white rounded-3xl border border-gray-300 p-6 shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm">
+        <section className="bg-white rounded-2xl border border-gray-200/90 p-5 sm:p-3.5 shadow-xs overflow-hidden">
+          <div className="flex flex-row sm:flex-col items-center sm:items-start justify-between gap-3 mb-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm shrink-0 border border-blue-100">
                 <FaHospital />
               </span>
-              <div>
-                <h2 className="text-base font-bold text-gray-900">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-sm font-bold text-gray-900 truncate">
                   {isNearbyMode
-                    ? "Clinics Near Your Location (10 Km Radius)"
-                    : "Tricity Clinics Interactive Map"}
+                    ? "Clinics Within 10 km"
+                    : "Interactive Clinic Map"}
                 </h2>
-                <p className="text-[11px] text-gray-400">
-                  Click on any marker to view resident doctor and clinic address
+                <p className="text-xs text-gray-400">
+                  Select a marker to view the doctor and clinic details
                 </p>
               </div>
             </div>
 
-            <span className="text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
-              {filteredClinics.length} Facilities Active
+            <span className="text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-100 shrink-0 tabular-nums">
+              {filteredClinics.length} {filteredClinics.length === 1 ? "Clinic" : "Clinics"}
             </span>
           </div>
 
-          <div className="rounded-2xl overflow-hidden border border-gray-200">
+          <div className="rounded-xl overflow-hidden border border-gray-200">
             <ClinicMapComponent
               clinicData={filteredClinics}
               status={isNearbyMode}
@@ -261,68 +308,93 @@ const NearByClinic = () => {
 
         {/* Clinics Cards Grid */}
         <section>
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between gap-3 mb-6 sm:mb-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-widest text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100">
+              <span className="text-xs font-bold uppercase tracking-widest text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
                 Partner Facilities
               </span>
-              <h2 className="text-2xl font-bold text-gray-900 mt-2">
+              <h2 className="text-2xl sm:text-xl font-bold text-gray-900 mt-2.5">
                 Available Clinics ({filteredClinics.length})
               </h2>
             </div>
           </div>
 
-          {filteredClinics.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {isLoading ? (
+            <div className="grid grid-cols-3 lg:grid-cols-2 md:grid-cols-1 gap-6 sm:gap-4">
+              {[0, 1, 2].map((skeleton) => (
+                <div
+                  key={skeleton}
+                  className="bg-white rounded-2xl border border-gray-200/80 overflow-hidden animate-pulse"
+                >
+                  <div className="h-44 w-full bg-slate-200" />
+                  <div className="p-5 space-y-3">
+                    <div className="h-5 w-44 bg-slate-200 rounded" />
+                    <div className="h-3.5 w-28 bg-slate-100 rounded" />
+                    <div className="h-3.5 w-full bg-slate-100 rounded" />
+                    <div className="grid grid-cols-2 gap-2.5 pt-2">
+                      <div className="h-10 bg-slate-100 rounded-xl" />
+                      <div className="h-10 bg-slate-200 rounded-xl" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredClinics.length > 0 ? (
+            <div className="grid grid-cols-3 lg:grid-cols-2 md:grid-cols-1 gap-6 sm:gap-4">
               {filteredClinics.map((clinic) => {
-                const photos = clinic.clinicPhotos || [];
-                const photoSrc =
-                  photos[0] ||
-                  "https://images.pexels.com/photos/668298/pexels-photo-668298.jpeg?auto=compress&cs=tinysrgb&w=800";
+                const photos = Array.isArray(clinic.clinicPhotos)
+                  ? clinic.clinicPhotos.filter(Boolean)
+                  : [];
 
                 return (
                   <div
                     key={clinic._id}
-                    className="bg-white rounded-3xl border border-gray-300 overflow-hidden shadow-sm hover:border-blue-500 hover:shadow-lg transition-all duration-200 flex flex-col justify-between"
+                    className="cc-card-hover bg-white rounded-2xl border border-gray-200/90 overflow-hidden shadow-xs hover:border-blue-300 hover:shadow-[0_12px_32px_rgba(15,23,42,0.08)] flex flex-col justify-between h-full"
                   >
-                    {/* Top Image Container */}
                     <div>
-                      <div className="h-48 w-full bg-slate-100 relative overflow-hidden">
-                        <img
-                          src={photoSrc}
-                          alt={clinic.name}
-                          className="w-full h-full object-cover"
-                        />
-                        <span className="absolute top-3 left-3 bg-white/95 backdrop-blur-sm text-gray-900 text-xs font-bold px-3 py-1 rounded-full border border-gray-200 shadow-sm flex items-center gap-1">
-                          <FaHospital className="text-blue-600 text-xs" />
-                          <span>{clinic.city || "Chandigarh"}</span>
-                        </span>
+                      <div className="cc-photo-frame h-48 sm:h-44 w-full bg-slate-100 relative flex items-center justify-center border-b border-gray-100">
+                        {photos[0] ? (
+                          <img
+                            src={photos[0]}
+                            alt={clinic.name || "Clinic"}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <FaHospital className="text-4xl text-slate-300" />
+                        )}
+                        {clinic.city && (
+                          <span className="absolute top-3 left-3 bg-white/95 backdrop-blur-sm text-gray-900 text-xs font-semibold px-3 py-1 rounded-full border border-gray-200/80 shadow-sm inline-flex items-center gap-1.5">
+                            <FaHospital className="text-blue-600 text-[11px]" />
+                            <span>{clinic.city}</span>
+                          </span>
+                        )}
                       </div>
 
-                      {/* Content Body */}
-                      <div className="p-6 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <h3 className="text-lg font-bold text-gray-900 line-clamp-1">
+                      <div className="p-5 sm:p-4 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="text-lg sm:text-base font-bold text-gray-900 line-clamp-1">
                             {clinic.name}
                           </h3>
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100 flex-shrink-0">
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100 shrink-0">
                             Verified
                           </span>
                         </div>
 
-                        {clinic.doctorId && (
-                          <div className="flex items-center gap-2 text-xs font-semibold text-blue-600">
-                            <FaUserMd className="text-xs" />
-                            <span>Dr. {clinic.doctorId.name}</span>
+                        {clinic.doctorId?.name && (
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-600">
+                            <FaUserMd className="text-xs shrink-0" />
+                            <span className="truncate">Dr. {clinic.doctorId.name}</span>
                           </div>
                         )}
 
-                        <p className="text-xs text-gray-500 flex items-start gap-1.5 leading-relaxed">
-                          <FaMapMarkerAlt className="text-blue-600 text-xs flex-shrink-0 mt-0.5" />
-                          <span>
-                            {clinic.address}, {clinic.city}
-                          </span>
-                        </p>
+                        {(clinic.address || clinic.city) && (
+                          <p className="text-xs text-gray-500 flex items-start gap-1.5 leading-relaxed">
+                            <FaMapMarkerAlt className="text-blue-600 text-xs shrink-0 mt-0.5" />
+                            <span>
+                              {[clinic.address, clinic.city].filter(Boolean).join(", ")}
+                            </span>
+                          </p>
+                        )}
 
                         {clinic.todayStatus && (
                           <div className="pt-1">
@@ -335,10 +407,10 @@ const NearByClinic = () => {
                     </div>
 
                     {/* Bottom Action Strip */}
-                    <div className="p-6 pt-0 border-t border-gray-100 grid grid-cols-2 gap-3 mt-4">
+                    <div className="p-5 sm:p-4 pt-3.5 border-t border-gray-100 grid grid-cols-2 gap-2.5">
                       <Link
                         to={`/about-clinic/${clinic._id}`}
-                        className="text-center text-xs font-bold text-gray-700 bg-slate-50 hover:bg-slate-100 py-2.5 px-3 rounded-xl border border-gray-300 transition-colors"
+                        className="cc-btn-lift text-center text-xs font-semibold text-gray-700 bg-slate-50 hover:bg-slate-100 py-2.5 px-3 min-h-[42px] rounded-xl border border-gray-200 inline-flex items-center justify-center"
                       >
                         View Clinic
                       </Link>
@@ -347,9 +419,10 @@ const NearByClinic = () => {
                         <button
                           type="button"
                           onClick={() => openGoogleMaps(clinic.lat, clinic.long)}
-                          className="text-center text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 py-2.5 px-3 rounded-xl border border-blue-100 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="cc-btn-lift text-center text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 py-2.5 px-3 min-h-[42px] rounded-xl border border-blue-100 inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <FaDirections className="text-xs" /> Map
+                          <FaDirections className="text-xs" />
+                          <span>Directions</span>
                         </button>
                       )}
                     </div>
@@ -358,8 +431,25 @@ const NearByClinic = () => {
               })}
             </div>
           ) : (
-            <div className="bg-white rounded-3xl p-12 border border-gray-300 text-center text-gray-400 text-xs">
-              No clinics match your selected filters. Try searching for a different location.
+            <div className="bg-white rounded-2xl p-12 sm:p-8 border border-gray-200/90 text-center max-w-lg mx-auto shadow-xs">
+              <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mx-auto mb-3 border border-blue-100">
+                <FaHospital />
+              </div>
+              <h3 className="text-base font-bold text-gray-900 mb-1">
+                No clinics found
+              </h3>
+              <p className="text-xs text-gray-500 mb-5">
+                No clinics match your selected filters. Try searching a different city or resetting filters.
+              </p>
+              {(selectedCity !== "All" || searchQuery || isNearbyMode) && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="cc-btn-lift bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-5 py-2.5 min-h-[42px] rounded-xl"
+                >
+                  Reset Filters
+                </button>
+              )}
             </div>
           )}
         </section>

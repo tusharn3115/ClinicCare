@@ -1,320 +1,330 @@
-import { FaUser, FaEnvelope, FaTransgender, FaTint } from "react-icons/fa";
-import { GiMedicines } from "react-icons/gi";
-import { FaSyringe, FaClock, FaCalendarAlt } from "react-icons/fa";
-import { FaUserDoctor, FaStethoscope, FaPhoneFlip } from "react-icons/fa6";
-import { FaRegStickyNote } from "react-icons/fa";
-import { MdDateRange } from "react-icons/md";
-import { GrTransaction } from "react-icons/gr";
-import { GoNumber } from "react-icons/go";
-import { FaRupeeSign } from "react-icons/fa";
-import { BiMessageRoundedError } from "react-icons/bi";
-import { FaNotesMedical, FaCalendarDay } from "react-icons/fa";
-import { GiHypodermicTest } from "react-icons/gi";
-import { FaFileMedical } from "react-icons/fa";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  FaChevronLeft,
+  FaDirections,
+  FaFileDownload,
+  FaStar,
+  FaCalendarAlt,
+  FaClock,
+  FaMapMarkerAlt,
+  FaPhoneAlt,
+  FaEnvelope,
+  FaNotesMedical,
+} from "react-icons/fa";
+import { GiMedicines } from "react-icons/gi";
 import { hideLoader, showLoader } from "../../redux/Slices/LoaderState";
-import AppointmentDetails from "../../components/Doctor/AppointmentDetails";
 import { calculateAge, extractFullDate } from "../../Utils/DateFormatFunction";
 import { GenerateTreatmentPdf } from "../../components/PDF/GenerateTreatmentPdf";
-import { showAlert } from '../../redux/Slices/AlertToggleState';
+import { showAlert } from "../../redux/Slices/AlertToggleState";
 import { getMyAppointmentUserApiByIdApi } from "../../Utils/services/apis/User/AppointmentApi";
 
+const getInitials = (name = "") => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "PT";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
+
+const InfoRow = ({ label, value }) => (
+  <div className="bg-slate-50 rounded-xl border border-slate-200/70 p-3.5 min-w-0">
+    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+      {label}
+    </span>
+    <span className="block text-sm sm:text-xs font-semibold text-slate-900 break-words">
+      {value !== undefined && value !== null && value !== "" ? value : "—"}
+    </span>
+  </div>
+);
+
 const UserAppointmentDetails = () => {
-  const dispatch = useDispatch()
-  const { id } = useParams()
-  const [data, setData] = useState({})
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const [data, setData] = useState({});
+
   const dataFetch = async () => {
     try {
       dispatch(showLoader());
-      let res = await getMyAppointmentUserApiByIdApi(id);
+      const res = await getMyAppointmentUserApiByIdApi(id);
       if (res?.status) {
-        setData(res)
+        setData(res);
       }
     } catch (error) {
-      console.log(error);
-      dispatch(showAlert({ message: error?.response?.data?.message, type: "failed" }));
+      console.error(error);
+      dispatch(
+        showAlert({
+          message: error?.response?.data?.message || "Failed to load appointment details",
+          type: "failed",
+        })
+      );
     } finally {
       dispatch(hideLoader());
     }
   };
 
   useEffect(() => {
+    window.scrollTo(0, 0);
     dataFetch();
-  }, []);
+  }, [id]);
 
   const openGoogleMaps = (lat, lng) => {
-    const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
-    window.open(googleMapsUrl, '_blank');
+    if (!lat || !lng) return;
+    window.open(`https://www.google.com/maps?q=${lat},${lng}`, "_blank");
   };
+
+  const medications = Array.isArray(data?.treatmentDetails?.medications)
+    ? data.treatmentDetails.medications
+    : [];
+  const tests = Array.isArray(data?.treatmentDetails?.testPrescribed)
+    ? data.treatmentDetails.testPrescribed.filter(Boolean)
+    : [];
+
   return (
-    <div>
-      <div>
-        {/* Container for the whole content */}
-        <div className="p-8 w-[95%] m-auto mt-10 border border-black-300 rounded-md">
-          {/* Heading Section */}
-          <div className="heading mb-10">
-            <h1 className="flex gap-4 text-3xl font-medium underline">
-              Appointment Details
-              <FaFileMedical size={35} className="text-[#034EB0]" />
-            </h1>
-          </div>
+    <div className="min-h-screen bg-slate-50/60 font-sans text-slate-800 pb-20 sm:pb-14 overflow-x-hidden">
+      <div className="max-w-5xl mx-auto px-6 sm:px-4 pt-6 sm:pt-4 space-y-6">
+        {/* Top Nav Row */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="cc-btn-lift inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-blue-600 bg-white px-3.5 py-2 min-h-[38px] rounded-full border border-slate-200 shadow-xs cursor-pointer"
+          >
+            <FaChevronLeft className="text-[10px]" />
+            <span>Back</span>
+          </button>
 
-          {/* Profile Image and Name Centered */}
-          <div className="center flex items-center gap-6 mb-14">
-            <div className="img-circle w-52 h-52 rounded-full overflow-hidden border-2 border-black">
-              <img
-                src={data?.user?.profileUrl}
-                alt="profile image"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div className="flex flex-col">
-              <p className="mt-3 text-2xl font-medium">{data?.user?.name}</p>
-              <p className="mt-1 ml-4 text-black-500 text-lg font-medium">
-                ( Doctor )
-              </p>
-            </div>
-          </div>
-          {/* Read-only input fields */}
-          <h1 className="text-2xl text-black-600 mb-10 font-medium flex gap-3">
-            General User Details:
-          </h1>
-          <div className="mt-4 mb-10 grid grid-cols-4 gap-5">
-            <AppointmentDetails
-              field={"Appointment Number"}
-              value={data?.appointment?.appointmentNumber}
-              icon={<FaUser />}
-            />
-
-            <AppointmentDetails
-              field={"Email"}
-              value={data?.user?.email}
-              icon={<FaEnvelope />}
-            />
-
-            <AppointmentDetails
-              field={"Gender"}
-              value={data?.user?.gender}
-              icon={<FaTransgender />}
-            />
-            <AppointmentDetails
-              field={"Age"}
-              value={calculateAge(data?.user?.dob)}
-              icon={<GoNumber />}
-            />
-            <AppointmentDetails
-              field={"Phone No"}
-              value={data?.user?.mobile}
-              icon={<FaPhoneFlip />}
-            />
-            <AppointmentDetails
-              field={"Blood Group"}
-              value={data?.user?.bloodGroup}
-              icon={<FaTint />}
-            />
-            <AppointmentDetails
-              field={"Doctor Name"}
-              value={data?.doctor?.name}
-              icon={<FaUserDoctor />}
-            />
-            <AppointmentDetails
-              field={"Doctor Specialty"}
-              value={data?.doctor?.specialization}
-              icon={<FaUserDoctor />}
-            />
-            <AppointmentDetails
-              field={"Appointment Date"}
-              value={data?.appointment?.appointmentDate}
-              icon={<MdDateRange />}
-            />
-            <AppointmentDetails
-              field={"Appointment Time"}
-              value={data?.appointment?.appointmentTime}
-              icon={<FaClock />}
-            />
-            <AppointmentDetails
-              field={"Treatment Name"}
-              value={data?.appointment?.service.treatmentName}
-              icon={<FaStethoscope />}
-            />
-            <AppointmentDetails
-              field={"specialty"}
-              value={data?.appointment?.service.specialty}
-              icon={<FaStethoscope />}
-            />
-            <AppointmentDetails
-              field={"Transaction ID"}
-              value={data?.transactionDetails?.txnId}
-              icon={<GrTransaction />}
-            />
-            <AppointmentDetails
-              field={"Fees"}
-              value={data?.transactionDetails?.totalAmount}
-              icon={<FaRupeeSign />}
-            />
-            <AppointmentDetails
-              field={"Platform Fee"}
-              value={data?.transactionDetails?.platformFee}
-              icon={<FaRupeeSign />}
-            />
-            <AppointmentDetails
-              field={"Amount Received"}
-
-              value={data?.transactionDetails?.amount}
-              icon={<FaRupeeSign />}
-            />
-            <AppointmentDetails
-              field={"Transaction Status"}
-              value={data?.transactionDetails?.responseCode}
-              icon={<BiMessageRoundedError />}
-            />
-            <AppointmentDetails
-              field={"Appointment  Status"}
-              value={data?.appointment?.status}
-              icon={<BiMessageRoundedError />}
-            />
-
-
-
-            <AppointmentDetails
-              field={"Clinic Name"}
-              value={data?.clinic?.name}
-              icon={<BiMessageRoundedError />}
-            />
-            <AppointmentDetails
-              field={"Clinic Address"}
-              value={data?.clinic?.address}
-              icon={<BiMessageRoundedError />}
-            />
-            <AppointmentDetails
-              field={"Clinic Pincode"}
-              value={data?.clinic?.postcode}
-              icon={<BiMessageRoundedError />}
-            />
-            <div className="flex justify-center items-center">
-
-              <button className="border border-primary mt-3 rounded-md px-4 py-2 w-full text-white bg-primary  truncate"
-                onClick={() => openGoogleMaps(data?.clinic?.lat, data?.clinic?.long)} >Open Clinic in Map</button>
-
-
-            </div>
-            <div className="flex justify-start items-center">
-              <Link to={`/user/doctor-rating/${data?.doctor?.doctorId}`}>
-                <button className="border border-info mt-3 rounded-md px-4 py-2 text-white bg-info  truncate"
-                >Rate Doctor</button>
-              </Link>
-
-
-            </div>
-          </div>
-
-          <hr className="border-black-300 mb-14" />
-
-          {/* medical details of the patients */}
-          <h1 className="text-2xl text-black-600 mt-20 mb-7 font-medium flex gap-3">
-            Medical Details:
-          </h1>
-          <AppointmentDetails
-            field={"Disease Name"}
-
-            value={data?.treatmentDetails?.diseaseName}
-          />
-          <div className="mt-4 mb-10 grid grid-cols-4 gap-5">
-            {data?.treatmentDetails?.medications.map((item) => (
-              <>
-                <AppointmentDetails
-                  field="Medicine Name"
-                  value={item.name}
-                  icon={<GiMedicines />}
-                />
-                <AppointmentDetails
-                  field="Medicine Dose"
-                  value={item.dose}
-                  icon={<FaSyringe />}
-                />
-                <AppointmentDetails
-                  field="Routine"
-                  value={item.routine}
-                  icon={<FaClock />}
-                />
-                <AppointmentDetails
-                  field="Duration (Days)"
-                  value={item.duration}
-                  icon={<FaCalendarAlt />}
-                />
-              </>
-            ))}
-
-
-
-          </div>
-
-
-          <h1 className="text-2xl text-black-600 mt-20 mb-7 font-medium flex gap-3">
-            Symptoms Details and Follow-up Date:
-          </h1>
-          <div className="mt-4 mb-10 grid grid-cols-2 gap-5">
-            <AppointmentDetails
-              field={"Symptoms"}
-
-              value={
-                data?.treatmentDetails?.symptoms
-              }
-              icon={<FaNotesMedical />}
-            />
-            <AppointmentDetails
-              field={"Follow-up Date"}
-              value={extractFullDate(data?.treatmentDetails?.followUpDate)}
-              icon={<FaCalendarDay />}
-            />
-          </div>
-
-          {/* notes */}
-          <h1 className="text-2xl text-black-600 mt-20 mb-7 font-medium flex gap-3">
-            Note :
-          </h1>
-          <div className="mt-4 mb-10 grid grid-cols-2 gap-5">
-            <div>
-              <label
-                htmlFor="patient-note"
-                className="flex items-center gap-3 text-md font-base text-black-700"
-              >
-                <FaRegStickyNote /> Note for Patient
-              </label>
-              <textarea
-                id="patient-note"
-                className="mt-1 block w-full px-3 py-2 border border-black-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 resize-none"
-                rows="4"
-                value={data?.treatmentDetails?.notes}
-                readOnly
-              />
-            </div>
-          </div>
-
-          {/* symptoms details and follow-up date */}
-          <h1 className="text-2xl text-black-600 mt-20 mb-7 font-medium flex gap-3">
-            Patient Diagnostic Tests : <GiHypodermicTest />
-          </h1>
-          <div className="mt-4 mb-10 grid grid-cols-3 gap-5">
-            <AppointmentDetails
-              field={"Treatment Prescribe"}
-              value={data?.treatmentDetails?.testPrescribed?.join(', ') || "No tests prescribed"}
-              icon={<FaCalendarDay />}
-            />
-          </div>
-
-          {/* Submit Button */}
-          <div className="btn flex justify-end gap-3">
-            {(data?.documentOwner) && <button
-              className="px-5 font-medium py-2 bg-blue-600 text-white rounded hover:bg-blue-500 duration-150"
+          {data?.documentOwner && (
+            <button
+              type="button"
               onClick={() => GenerateTreatmentPdf(data)}
+              className="cc-btn-lift inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 min-h-[38px] rounded-xl text-xs font-bold shadow-xs cursor-pointer"
             >
-              Download Report
-            </button>}
-          </div>
+              <FaFileDownload className="text-xs" />
+              <span>Download Report</span>
+            </button>
+          )}
         </div>
+
+        {/* Header Profile Card */}
+        <section
+          data-enter
+          className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-4"
+        >
+          <div className="flex flex-row sm:flex-col items-center sm:items-start justify-between gap-5">
+            <div className="flex items-center gap-4 min-w-0">
+              {data?.user?.profileUrl ? (
+                <img
+                  src={data.user.profileUrl}
+                  alt={data?.user?.name || "Patient"}
+                  className="w-16 h-16 sm:w-14 sm:h-14 rounded-2xl object-cover border border-slate-200 shrink-0 bg-slate-100"
+                />
+              ) : (
+                <div className="w-16 h-16 sm:w-14 sm:h-14 rounded-2xl bg-blue-100 text-blue-600 font-bold text-lg flex items-center justify-center shrink-0">
+                  {getInitials(data?.user?.name)}
+                </div>
+              )}
+
+              <div className="min-w-0">
+                <span className="text-[11px] font-mono font-bold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100 inline-block mb-1">
+                  #{data?.appointment?.appointmentNumber || "Appointment"}
+                </span>
+                <h1 className="text-2xl sm:text-xl font-bold text-slate-900 truncate">
+                  {data?.user?.name || "Appointment Details"}
+                </h1>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Patient Consultation Record
+                </p>
+              </div>
+            </div>
+
+            {data?.appointment?.status && (
+              <span className="text-xs font-bold px-3 py-1 rounded-full capitalize bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                {data.appointment.status}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-3 md:grid-cols-2 sm:grid-cols-1 gap-3 mt-6 pt-5 border-t border-slate-100">
+            <div className="flex items-center gap-2 text-xs text-slate-600">
+              <FaCalendarAlt className="text-blue-600 shrink-0" />
+              <span className="font-semibold text-slate-900">
+                {data?.appointment?.appointmentDate || "—"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-slate-600">
+              <FaClock className="text-blue-600 shrink-0" />
+              <span className="font-semibold text-slate-900">
+                {data?.appointment?.appointmentTime || "—"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-slate-600">
+              <FaEnvelope className="text-blue-600 shrink-0" />
+              <span className="font-semibold text-slate-900 truncate">
+                {data?.user?.email || "—"}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Patient & Doctor Details */}
+        <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-4 space-y-5">
+          <h2 className="text-base font-bold text-slate-900 pb-3 border-b border-slate-100">
+            Appointment &amp; Patient Summary
+          </h2>
+
+          <div className="grid grid-cols-4 lg:grid-cols-3 md:grid-cols-2 sm:grid-cols-1 gap-3">
+            <InfoRow label="Gender" value={data?.user?.gender} />
+            <InfoRow label="Age" value={data?.user?.dob ? `${calculateAge(data.user.dob)} yrs` : "—"} />
+            <InfoRow label="Phone" value={data?.user?.mobile} />
+            <InfoRow label="Blood Group" value={data?.user?.bloodGroup} />
+            <InfoRow label="Doctor" value={data?.doctor?.name ? `Dr. ${data.doctor.name}` : "—"} />
+            <InfoRow label="Doctor Specialty" value={data?.doctor?.specialization} />
+            <InfoRow label="Treatment" value={data?.appointment?.service?.treatmentName} />
+            <InfoRow label="Specialty" value={data?.appointment?.service?.specialty} />
+          </div>
+        </section>
+
+        {/* Clinic & Payment */}
+        <div className="grid grid-cols-2 md:grid-cols-1 gap-6">
+          <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-4 space-y-4">
+            <h2 className="text-base font-bold text-slate-900 pb-3 border-b border-slate-100">
+              Clinic Information
+            </h2>
+            <div className="space-y-3">
+              <InfoRow label="Clinic Name" value={data?.clinic?.name} />
+              <InfoRow label="Address" value={data?.clinic?.address} />
+              <InfoRow label="Pincode" value={data?.clinic?.postcode} />
+            </div>
+
+            <div className="flex flex-wrap sm:flex-col gap-2.5 pt-2">
+              {data?.clinic?.lat && data?.clinic?.long && (
+                <button
+                  type="button"
+                  onClick={() => openGoogleMaps(data.clinic.lat, data.clinic.long)}
+                  className="cc-btn-lift flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-100 rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer"
+                >
+                  <FaDirections />
+                  <span>Open in Maps</span>
+                </button>
+              )}
+              {data?.doctor?.doctorId && (
+                <Link
+                  to={`/user/doctor-rating/${data.doctor.doctorId}`}
+                  className="cc-btn-lift flex-1 min-h-[42px] inline-flex items-center justify-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-xl px-4 py-2.5 text-xs font-bold"
+                >
+                  <FaStar />
+                  <span>Rate Doctor</span>
+                </Link>
+              )}
+            </div>
+          </section>
+
+          <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-4 space-y-4">
+            <h2 className="text-base font-bold text-slate-900 pb-3 border-b border-slate-100">
+              Payment Summary
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-1 gap-3">
+              <InfoRow label="Transaction ID" value={data?.transactionDetails?.txnId} />
+              <InfoRow label="Status" value={data?.transactionDetails?.responseCode} />
+              <InfoRow
+                label="Consultation Fee"
+                value={data?.transactionDetails?.totalAmount !== undefined ? `₹${data.transactionDetails.totalAmount}` : "—"}
+              />
+              <InfoRow
+                label="Platform Fee"
+                value={data?.transactionDetails?.platformFee !== undefined ? `₹${data.transactionDetails.platformFee}` : "—"}
+              />
+              <InfoRow
+                label="Amount Paid"
+                value={data?.transactionDetails?.amount !== undefined ? `₹${data.transactionDetails.amount}` : "—"}
+              />
+            </div>
+          </section>
+        </div>
+
+        {/* Medical Details & Prescription */}
+        <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-4 space-y-5">
+          <h2 className="text-base font-bold text-slate-900 pb-3 border-b border-slate-100 flex items-center gap-2">
+            <FaNotesMedical className="text-blue-600" />
+            <span>Medical Summary</span>
+          </h2>
+
+          <div className="grid grid-cols-3 md:grid-cols-1 gap-3">
+            <InfoRow label="Diagnosis / Disease" value={data?.treatmentDetails?.diseaseName} />
+            <InfoRow label="Symptoms" value={data?.treatmentDetails?.symptoms} />
+            <InfoRow
+              label="Follow-up Date"
+              value={data?.treatmentDetails?.followUpDate ? extractFullDate(data.treatmentDetails.followUpDate) : "—"}
+            />
+          </div>
+
+          {/* Medications */}
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+              <GiMedicines className="text-blue-600" />
+              <span>Medications Prescribed</span>
+            </h3>
+            {medications.length > 0 ? (
+              <div className="grid grid-cols-2 md:grid-cols-1 gap-3">
+                {medications.map((med, idx) => (
+                  <div
+                    key={`${med.name}-${idx}`}
+                    className="bg-slate-50 rounded-xl border border-slate-200/80 p-4 space-y-2"
+                  >
+                    <h4 className="text-sm font-bold text-slate-900">{med.name || "—"}</h4>
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div>
+                        <span className="text-[10px] uppercase font-bold text-slate-400 block">Dose</span>
+                        <span className="font-semibold text-slate-700">{med.dose || "—"}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] uppercase font-bold text-slate-400 block">Routine</span>
+                        <span className="font-semibold text-slate-700">{med.routine || "—"}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] uppercase font-bold text-slate-400 block">Days</span>
+                        <span className="font-semibold text-slate-700">{med.duration || "—"}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">No medications prescribed.</p>
+            )}
+          </div>
+
+          {/* Diagnostic Tests */}
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 mb-2">Tests Prescribed</h3>
+            {tests.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {tests.map((test, idx) => (
+                  <span
+                    key={`${test}-${idx}`}
+                    className="bg-blue-50 text-blue-700 border border-blue-100 px-3 py-1.5 rounded-full text-xs font-semibold"
+                  >
+                    {test}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">No tests prescribed.</p>
+            )}
+          </div>
+
+          {/* Doctor Notes */}
+          {data?.treatmentDetails?.notes && (
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 mb-2">Doctor&apos;s Notes</h3>
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 text-sm sm:text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
+                {data.treatmentDetails.notes}
+              </div>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

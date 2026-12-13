@@ -1,7 +1,13 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FiSearch, FiX } from "react-icons/fi";
-import { FaMapMarkerAlt, FaStar, FaShieldAlt, FaCalendarCheck, FaStethoscope, FaChevronRight } from "react-icons/fa";
+import {
+  FaMapMarkerAlt,
+  FaStar,
+  FaShieldAlt,
+  FaCalendarCheck,
+  FaStethoscope,
+} from "react-icons/fa";
 import { BsCalendarDate } from "react-icons/bs";
 import {
   ourDoctorAllDataApi,
@@ -11,39 +17,46 @@ import { showAlert } from "../../redux/Slices/AlertToggleState";
 import { hideLoader, showLoader } from "../../redux/Slices/LoaderState";
 import { useDispatch } from "react-redux";
 
-const specialtiesList = [
-  { label: "All Specialists", value: "all" },
-  { label: "Cardiology", value: "Cardiology" },
-  { label: "Dermatology", value: "Dermatology" },
-  { label: "Pediatrics", value: "Pediatrics" },
-  { label: "Orthopedics", value: "Orthopedics" },
-  { label: "Neurology", value: "Neurology" },
-];
+const LearnChevron = () => (
+  <span className="t-learn-chevron" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path className="t-learn-arm t-learn-arm-top" d="M6 4L10 8" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+      <path className="t-learn-arm t-learn-arm-bot" d="M10 8L6 12" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+    </svg>
+  </span>
+);
 
-const citiesList = [
-  { label: "All Tricity", value: "all" },
-  { label: "Chandigarh", value: "Chandigarh" },
-  { label: "Panchkula", value: "Panchkula" },
-];
+const getInitials = (name = "") => {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "DR";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
 
 const OurDoctors = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const searchTimeoutRef = useRef(null);
 
   const [doctorsList, setDoctorsList] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSpecialty, setSelectedSpecialty] = useState("all");
   const [selectedCity, setSelectedCity] = useState("all");
 
   const dataFetch = async () => {
     try {
+      setIsLoading(true);
       dispatch(showLoader());
       const res = await ourDoctorAllDataApi();
       if (res?.success) {
-        setDoctorsList(res.data || []);
+        setDoctorsList(Array.isArray(res.data) ? res.data : []);
+      } else {
+        setDoctorsList([]);
       }
     } catch (error) {
       console.error(error);
+      setDoctorsList([]);
       dispatch(
         showAlert({
           message: error?.response?.data?.message || "Failed to fetch doctors",
@@ -51,30 +64,43 @@ const OurDoctors = () => {
         })
       );
     } finally {
+      setIsLoading(false);
       dispatch(hideLoader());
     }
   };
 
-  const handleSearchChange = async (e) => {
+  const handleSearchChange = (e) => {
     const value = e.target.value;
     setSearchTerm(value);
+
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
 
     if (value.trim() === "") {
       dataFetch();
       return;
     }
 
-    try {
-      const res = await ourDoctorSearchApi(value);
-      if (res?.success) {
-        setDoctorsList(res.data || []);
+    searchTimeoutRef.current = setTimeout(async () => {
+      try {
+        setIsLoading(true);
+        const res = await ourDoctorSearchApi(value.trim());
+        if (res?.success) {
+          setDoctorsList(Array.isArray(res.data) ? res.data : []);
+        }
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error(error);
-    }
+    }, 300);
   };
 
   const clearFilters = () => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
     setSearchTerm("");
     setSelectedSpecialty("all");
     setSelectedCity("all");
@@ -84,7 +110,34 @@ const OurDoctors = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
     dataFetch();
+
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
   }, []);
+
+  // Derive unique cities dynamically from fetched data
+  const dynamicCities = useMemo(() => {
+    const set = new Set();
+    doctorsList.forEach((item) => {
+      const city = item?.clinicInfo?.[0]?.city?.trim();
+      if (city) set.add(city);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [doctorsList]);
+
+  // Derive unique specialties dynamically from fetched data
+  const dynamicSpecialties = useMemo(() => {
+    const set = new Set();
+    doctorsList.forEach((item) => {
+      const raw = item?.specialty || item?.doctorInfo?.specialization?.split("&")[0];
+      const cleaned = raw?.trim();
+      if (cleaned) set.add(cleaned);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [doctorsList]);
 
   // Filtered doctors list
   const filteredDoctors = useMemo(() => {
@@ -92,7 +145,6 @@ const OurDoctors = () => {
       const doc = item?.doctorInfo || {};
       const clinic = item?.clinicInfo?.[0] || {};
 
-      // Specialty filter
       let matchesSpecialty = true;
       if (selectedSpecialty !== "all") {
         const specLower = selectedSpecialty.toLowerCase();
@@ -101,7 +153,6 @@ const OurDoctors = () => {
           doc?.specialization?.toLowerCase().includes(specLower);
       }
 
-      // City filter
       let matchesCity = true;
       if (selectedCity !== "all") {
         const cityLower = selectedCity.toLowerCase();
@@ -114,229 +165,311 @@ const OurDoctors = () => {
     });
   }, [doctorsList, selectedSpecialty, selectedCity]);
 
+  const hasActiveFilters =
+    selectedCity !== "all" || selectedSpecialty !== "all" || searchTerm.trim() !== "";
+
   return (
-    <div className="font-sans text-gray-800 bg-slate-50/60 min-h-screen pb-20">
+    <div className="font-sans text-gray-800 bg-slate-50/60 min-h-screen pb-20 sm:pb-14 overflow-x-hidden">
       {/* Page Header */}
-      <section className="pt-14 pb-10 bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-6 text-center">
-          <p className="text-blue-600 font-bold text-sm tracking-widest uppercase mb-2">
+      <section className="pt-14 pb-10 lg:pt-12 sm:pt-8 sm:pb-6 bg-white border-b border-gray-200/80">
+        <div className="max-w-7xl mx-auto px-6 sm:px-4 text-center">
+          <p className="text-blue-600 font-bold text-sm sm:text-xs tracking-widest uppercase mb-2">
             Our Medical Specialists
           </p>
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4 tracking-tight">
-            Find &amp; Book Top Doctors in Tricity
+          <h1 className="text-4xl lg:text-3xl sm:text-2xl font-bold text-gray-900 mb-3 tracking-tight">
+            Find &amp; Book Verified Doctors
           </h1>
-          <p className="text-gray-500 text-base md:text-lg max-w-2xl mx-auto leading-relaxed mb-8">
-            Consult with highly qualified, verified medical professionals across Chandigarh and Panchkula.
+          <p className="text-gray-500 text-base sm:text-sm max-w-2xl mx-auto leading-relaxed mb-7 sm:mb-5">
+            Browse qualified specialists, compare consultation fees, and book appointments online directly.
           </p>
 
-          {/* Minimal Search Bar */}
-          <div className="max-w-xl mx-auto relative mb-6">
-            <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-lg" />
+          {/* Search Bar */}
+          <div className="max-w-xl mx-auto relative mb-6 sm:mb-4">
+            <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-lg pointer-events-none" />
             <input
               type="text"
               value={searchTerm}
               onChange={handleSearchChange}
-              placeholder="Search by doctor name, specialty, or clinic..."
-              className="w-full bg-white border border-gray-300 rounded-full pl-11 pr-10 py-3 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition-all shadow-sm"
+              placeholder="Search by doctor, specialty, or clinic..."
+              aria-label="Search doctors"
+              className="w-full min-h-[46px] bg-white border border-gray-300 rounded-full pl-11 pr-11 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition-[border-color,box-shadow] duration-150 shadow-sm"
             />
             {searchTerm && (
               <button
+                type="button"
                 onClick={() => {
                   setSearchTerm("");
                   dataFetch();
                 }}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 w-9 h-9 rounded-full flex items-center justify-center"
               >
                 <FiX className="text-base" />
               </button>
             )}
           </div>
 
-          {/* Filter Container: Separated Location & Specialty */}
-          <div className="max-w-3xl mx-auto bg-slate-50/80 border border-gray-200 rounded-2xl p-4 space-y-3.5 shadow-sm text-left">
-            {/* 1. Location Filter Row */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-              <span className="text-xs font-bold text-gray-500 uppercase tracking-wider min-w-[90px] flex items-center gap-1.5">
-                <FaMapMarkerAlt className="text-blue-600 text-xs" /> Location:
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                {citiesList.map((loc) => {
-                  const isActive = selectedCity === loc.value;
-                  return (
+          {/* Dynamic Filter Container */}
+          {(dynamicCities.length > 0 || dynamicSpecialties.length > 0 || hasActiveFilters) && (
+            <div className="max-w-4xl mx-auto bg-slate-50/90 border border-gray-200/90 rounded-2xl p-4 sm:p-3.5 space-y-3.5 sm:space-y-3 shadow-xs text-left">
+              {/* 1. Location Filter Row */}
+              {dynamicCities.length > 0 && (
+                <div className="flex flex-row sm:flex-col items-center sm:items-start gap-3 sm:gap-2">
+                  <span className="text-xs font-bold text-gray-500 uppercase tracking-wider min-w-[92px] flex items-center gap-1.5 shrink-0">
+                    <FaMapMarkerAlt className="text-blue-600 text-xs" /> Location
+                  </span>
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:overflow-x-auto sm:no-scrollbar sm:pb-0.5">
                     <button
-                      key={loc.value}
-                      onClick={() => setSelectedCity(loc.value)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 flex items-center gap-1.5 ${
-                        isActive
-                          ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30"
+                      type="button"
+                      onClick={() => setSelectedCity("all")}
+                      className={`cc-icon-badge px-3.5 py-2 min-h-[36px] rounded-full text-xs font-semibold whitespace-nowrap shrink-0 ${
+                        selectedCity === "all"
+                          ? "bg-blue-600 text-white shadow-xs"
                           : "bg-white text-gray-700 hover:bg-gray-100 border border-gray-200"
                       }`}
                     >
-                      {loc.label}
+                      All Cities
                     </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Divider */}
-            <div className="border-t border-gray-200/80" />
-
-            {/* 2. Specialty Filter Row */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-              <span className="text-xs font-bold text-gray-500 uppercase tracking-wider min-w-[90px] flex items-center gap-1.5">
-                <FaStethoscope className="text-blue-600 text-xs" /> Specialty:
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                {specialtiesList.map((spec) => {
-                  const isActive = selectedSpecialty === spec.value;
-                  return (
-                    <button
-                      key={spec.value}
-                      onClick={() => setSelectedSpecialty(spec.value)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
-                        isActive
-                          ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30"
-                          : "bg-white text-gray-700 hover:bg-gray-100 border border-gray-200"
-                      }`}
-                    >
-                      {spec.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Active Filters Summary & Reset */}
-            {(selectedCity !== "all" || selectedSpecialty !== "all" || searchTerm) && (
-              <div className="pt-2 border-t border-gray-200/80 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 text-gray-500">
-                  <span>Filtered:</span>
-                  {selectedCity !== "all" && (
-                    <span className="bg-blue-100/70 text-blue-800 font-bold px-2 py-0.5 rounded">
-                      {selectedCity}
-                    </span>
-                  )}
-                  {selectedSpecialty !== "all" && (
-                    <span className="bg-blue-100/70 text-blue-800 font-bold px-2 py-0.5 rounded">
-                      {selectedSpecialty}
-                    </span>
-                  )}
+                    {dynamicCities.map((city) => {
+                      const isActive = selectedCity === city;
+                      return (
+                        <button
+                          key={city}
+                          type="button"
+                          onClick={() => setSelectedCity(city)}
+                          className={`cc-icon-badge px-3.5 py-2 min-h-[36px] rounded-full text-xs font-semibold whitespace-nowrap shrink-0 ${
+                            isActive
+                              ? "bg-blue-600 text-white shadow-xs"
+                              : "bg-white text-gray-700 hover:bg-gray-100 border border-gray-200"
+                          }`}
+                        >
+                          {city}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+              )}
 
-                <button
-                  onClick={clearFilters}
-                  className="font-semibold text-red-500 hover:text-red-700 underline"
-                >
-                  Reset all filters
-                </button>
-              </div>
-            )}
-          </div>
+              {/* Divider */}
+              {dynamicCities.length > 0 && dynamicSpecialties.length > 0 && (
+                <div className="border-t border-gray-200/80" />
+              )}
+
+              {/* 2. Specialty Filter Row */}
+              {dynamicSpecialties.length > 0 && (
+                <div className="flex flex-row sm:flex-col items-center sm:items-start gap-3 sm:gap-2">
+                  <span className="text-xs font-bold text-gray-500 uppercase tracking-wider min-w-[92px] flex items-center gap-1.5 shrink-0">
+                    <FaStethoscope className="text-blue-600 text-xs" /> Specialty
+                  </span>
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:overflow-x-auto sm:no-scrollbar sm:pb-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSpecialty("all")}
+                      className={`cc-icon-badge px-3.5 py-2 min-h-[36px] rounded-full text-xs font-semibold whitespace-nowrap shrink-0 ${
+                        selectedSpecialty === "all"
+                          ? "bg-blue-600 text-white shadow-xs"
+                          : "bg-white text-gray-700 hover:bg-gray-100 border border-gray-200"
+                      }`}
+                    >
+                      All Specialties
+                    </button>
+                    {dynamicSpecialties.map((spec) => {
+                      const isActive = selectedSpecialty === spec;
+                      return (
+                        <button
+                          key={spec}
+                          type="button"
+                          onClick={() => setSelectedSpecialty(spec)}
+                          className={`cc-icon-badge px-3.5 py-2 min-h-[36px] rounded-full text-xs font-semibold whitespace-nowrap shrink-0 ${
+                            isActive
+                              ? "bg-blue-600 text-white shadow-xs"
+                              : "bg-white text-gray-700 hover:bg-gray-100 border border-gray-200"
+                          }`}
+                        >
+                          {spec}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Active Filters Summary & Reset */}
+              {hasActiveFilters && (
+                <div className="pt-2.5 border-t border-gray-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-1.5 text-gray-500">
+                    <span>Active:</span>
+                    {selectedCity !== "all" && (
+                      <span className="bg-blue-100/70 text-blue-800 font-semibold px-2 py-0.5 rounded-full">
+                        {selectedCity}
+                      </span>
+                    )}
+                    {selectedSpecialty !== "all" && (
+                      <span className="bg-blue-100/70 text-blue-800 font-semibold px-2 py-0.5 rounded-full">
+                        {selectedSpecialty}
+                      </span>
+                    )}
+                    {searchTerm.trim() && (
+                      <span className="bg-gray-200/80 text-gray-700 font-semibold px-2 py-0.5 rounded-full">
+                        “{searchTerm.trim()}”
+                      </span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="font-semibold text-rose-600 hover:text-rose-700 underline underline-offset-2 min-h-[32px]"
+                  >
+                    Reset filters
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
       {/* Doctor Cards Grid Section */}
-      <section className="py-12">
-        <div className="max-w-7xl mx-auto px-6">
+      <section className="py-12 sm:py-8">
+        <div className="max-w-7xl mx-auto px-6 sm:px-4">
           {/* Header Bar */}
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center justify-between gap-3 mb-7 sm:mb-5">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900">
-                Doctors in Tricity
+              <h2 className="text-2xl sm:text-xl font-bold text-gray-900">
+                Available Specialists
               </h2>
-              <p className="text-sm text-gray-500 mt-0.5">
-                Showing {filteredDoctors.length} verified specialist{filteredDoctors.length !== 1 ? "s" : ""}
+              <p className="text-sm sm:text-xs text-gray-500 mt-0.5">
+                {isLoading
+                  ? "Loading doctors..."
+                  : `Showing ${filteredDoctors.length} verified specialist${filteredDoctors.length !== 1 ? "s" : ""}`}
               </p>
             </div>
           </div>
 
-          {/* Cards Grid */}
-          {filteredDoctors.length > 0 ? (
-            <div className="grid grid-cols-3 lg:grid-cols-2 md:grid-cols-1 gap-7">
+          {/* Loading Skeletons */}
+          {isLoading ? (
+            <div className="grid grid-cols-3 lg:grid-cols-2 md:grid-cols-1 gap-6 sm:gap-4">
+              {[0, 1, 2].map((skeleton) => (
+                <div
+                  key={skeleton}
+                  className="bg-white border border-gray-200/80 rounded-2xl overflow-hidden animate-pulse"
+                >
+                  <div className="h-56 sm:h-48 w-full bg-slate-200" />
+                  <div className="p-6 sm:p-4 space-y-3">
+                    <div className="h-5 w-40 bg-slate-200 rounded" />
+                    <div className="h-3.5 w-28 bg-slate-100 rounded" />
+                    <div className="h-14 w-full bg-slate-100 rounded-xl" />
+                    <div className="grid grid-cols-2 gap-2.5 pt-2">
+                      <div className="h-10 bg-slate-100 rounded-lg" />
+                      <div className="h-10 bg-slate-200 rounded-lg" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredDoctors.length > 0 ? (
+            <div className="grid grid-cols-3 lg:grid-cols-2 md:grid-cols-1 gap-6 sm:gap-4">
               {filteredDoctors.map((data) => {
                 const doc = data?.doctorInfo || {};
                 const clinic = data?.clinicInfo?.[0] || {};
                 const doctorId = data?._id;
                 const serviceId = data?.serviceId;
+                const specializationLabel = doc?.specialization
+                  ? doc.specialization.split("&")[0].trim()
+                  : data?.specialty;
+                const numericRating =
+                  typeof data?.avgRating === "number" ? data.avgRating : null;
 
                 return (
                   <div
-                    key={data._id + (serviceId || "")}
-                    className="bg-white border border-gray-300 rounded-2xl overflow-hidden hover:border-blue-500 hover:shadow-lg transform hover:-translate-y-1 transition-all duration-300 flex flex-col group shadow-sm"
+                    key={`${data._id}-${serviceId || "default"}`}
+                    className="cc-card-hover bg-white border border-gray-200/90 rounded-2xl overflow-hidden hover:border-blue-300 hover:shadow-[0_12px_32px_rgba(15,23,42,0.08)] flex flex-col group shadow-xs"
                   >
                     {/* Top Image Container */}
-                    <div className="relative h-60 w-full bg-slate-100 overflow-hidden border-b border-gray-200">
-                      <img
-                        src={
-                          doc?.profileUrl ||
-                          "https://images.pexels.com/photos/8376277/pexels-photo-8376277.jpeg?auto=compress&cs=tinysrgb&w=600"
-                        }
-                        alt={`Dr. ${doc?.name || "Doctor"}`}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                      />
+                    <div className="cc-photo-frame relative h-56 sm:h-48 w-full bg-slate-100 border-b border-gray-100 flex items-center justify-center">
+                      {doc?.profileUrl ? (
+                        <img
+                          src={doc.profileUrl}
+                          alt={`Dr. ${doc?.name || "Doctor"}`}
+                          className="w-full h-full object-cover object-top"
+                        />
+                      ) : (
+                        <div className="w-20 h-20 rounded-full bg-blue-100 text-blue-600 font-bold text-2xl flex items-center justify-center">
+                          {getInitials(doc?.name)}
+                        </div>
+                      )}
 
                       {/* Specialization Badge */}
-                      <div className="absolute top-3.5 left-3.5">
-                        <span className="bg-white/95 backdrop-blur-sm text-blue-700 font-semibold text-xs px-3 py-1 rounded-full shadow-sm border border-gray-200">
-                          {doc?.specialization ? doc.specialization.split("&")[0].trim() : data?.specialty}
-                        </span>
-                      </div>
+                      {specializationLabel && (
+                        <div className="absolute top-3 left-3 max-w-[65%]">
+                          <span className="inline-block truncate max-w-full bg-white/95 backdrop-blur-sm text-blue-700 font-semibold text-xs px-3 py-1 rounded-full shadow-sm border border-gray-200/80">
+                            {specializationLabel}
+                          </span>
+                        </div>
+                      )}
 
                       {/* Rating Badge */}
-                      <div className="absolute top-3.5 right-3.5">
-                        <Link
-                          to={`/show-ratings/${doctorId}?limit=10&sortBy=latest`}
-                          className="bg-white/95 backdrop-blur-sm text-gray-900 font-bold text-xs px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm border border-gray-200 hover:text-blue-600 transition-colors"
-                        >
-                          <FaStar className="text-amber-400 text-xs" />
-                          <span>{data?.avgRating || "5.0"}</span>
-                        </Link>
-                      </div>
+                      {numericRating !== null && (
+                        <div className="absolute top-3 right-3">
+                          <Link
+                            to={`/show-ratings/${doctorId}?limit=10&sortBy=latest`}
+                            className="bg-white/95 backdrop-blur-sm text-gray-900 font-bold text-xs px-2.5 py-1 rounded-full inline-flex items-center gap-1 shadow-sm border border-gray-200/80 hover:text-blue-600"
+                          >
+                            <FaStar className="text-amber-400 text-xs" />
+                            <span>{numericRating.toFixed(1)}</span>
+                          </Link>
+                        </div>
+                      )}
                     </div>
 
                     {/* Card Content */}
-                    <div className="p-6 flex-1 flex flex-col">
+                    <div className="p-6 sm:p-4 flex-1 flex flex-col">
                       {/* Doctor Name & Degree */}
                       <div className="mb-2.5">
                         <Link to={`/doctor-details/${doctorId}`}>
-                          <h3 className="text-xl font-bold text-gray-900 group-hover:text-blue-600 transition-colors">
+                          <h3 className="text-xl sm:text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors duration-150 line-clamp-1">
                             Dr. {doc?.name}
                           </h3>
                         </Link>
                         {doc?.degree && (
                           <p className="text-xs text-gray-500 font-medium mt-0.5 line-clamp-1">
-                            {doc?.degree}
+                            {doc.degree}
                           </p>
                         )}
                       </div>
 
                       {/* Experience & Verified Tag */}
-                      <div className="flex items-center gap-2.5 text-xs text-gray-600 mb-4">
-                        <span className="bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded font-medium border border-blue-100">
-                          {doc?.experience || "10+"} Years Exp.
-                        </span>
-                        <span className="flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-medium border border-emerald-100">
-                          <FaShieldAlt className="text-xs text-emerald-600" /> Verified
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600 mb-4 sm:mb-3">
+                        {doc?.experience && (
+                          <span className="bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full font-medium border border-blue-100">
+                            {doc.experience} Years Exp.
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full font-medium border border-emerald-100">
+                          <FaShieldAlt className="text-[11px] text-emerald-600" /> Verified
                         </span>
                       </div>
 
                       {/* Clinic Info Box */}
-                      <div className="bg-slate-50 rounded-xl p-3 border border-gray-200 mb-5">
+                      <div className="bg-slate-50 rounded-xl p-3 border border-gray-200/80 mb-4">
                         <p className="text-sm font-bold text-gray-900 line-clamp-1">
-                          {clinic?.name || "Specialist Clinic"}
+                          {clinic?.name || "Partner Clinic"}
                         </p>
-                        <p className="text-xs text-gray-500 flex items-center gap-1.5 mt-1 line-clamp-1">
-                          <FaMapMarkerAlt className="text-blue-600 text-xs flex-shrink-0" />
-                          <span>
-                            {clinic?.address}, {clinic?.city}
-                          </span>
-                        </p>
+                        {(clinic?.address || clinic?.city) && (
+                          <p className="text-xs text-gray-500 flex items-center gap-1.5 mt-1 line-clamp-1">
+                            <FaMapMarkerAlt className="text-blue-600 text-xs shrink-0" />
+                            <span>
+                              {[clinic?.address, clinic?.city].filter(Boolean).join(", ")}
+                            </span>
+                          </p>
+                        )}
                       </div>
 
                       {/* Treatment & Pricing */}
-                      <div className="mt-auto pt-3.5 border-t border-gray-200 flex items-center justify-between mb-5">
-                        <div className="flex-1 pr-2">
+                      <div className="mt-auto pt-3.5 border-t border-gray-100 flex items-center justify-between gap-2 mb-4">
+                        <div className="min-w-0 flex-1">
                           <p className="text-[11px] text-gray-400 font-medium uppercase tracking-wider">
                             Consultation
                           </p>
@@ -344,12 +477,12 @@ const OurDoctors = () => {
                             {data?.treatmentName || "General Consultation"}
                           </p>
                         </div>
-                        {data?.fees && (
-                          <div className="text-right">
+                        {data?.fees !== undefined && data?.fees !== null && (
+                          <div className="text-right shrink-0">
                             <p className="text-[11px] text-gray-400 font-medium uppercase tracking-wider">
                               Fee
                             </p>
-                            <p className="text-base font-bold text-gray-900">
+                            <p className="text-base font-bold text-gray-900 tabular-nums">
                               ₹{data.fees}
                             </p>
                           </div>
@@ -360,7 +493,7 @@ const OurDoctors = () => {
                       <div className="grid grid-cols-2 gap-2.5">
                         <Link
                           to={`/doctor-details/${doctorId}`}
-                          className="text-center bg-white hover:bg-gray-50 text-gray-700 font-medium text-xs py-2.5 px-3 rounded-lg border border-gray-300 transition-colors"
+                          className="cc-btn-lift text-center bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs py-2.5 px-3 min-h-[42px] rounded-xl border border-gray-300 inline-flex items-center justify-center"
                         >
                           View Profile
                         </Link>
@@ -370,9 +503,10 @@ const OurDoctors = () => {
                               ? `/user/book-appointment-form/${serviceId}`
                               : `/service-plans/${doctorId}`
                           }
-                          className="text-center bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs py-2.5 px-3 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-1.5"
+                          className="cc-btn-lift text-center bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs py-2.5 px-3 min-h-[42px] rounded-xl shadow-xs inline-flex items-center justify-center gap-1.5"
                         >
-                          <FaCalendarCheck className="text-xs" /> Book Now
+                          <FaCalendarCheck className="text-xs" />
+                          <span>Book Now</span>
                         </Link>
                       </div>
                     </div>
@@ -382,19 +516,20 @@ const OurDoctors = () => {
             </div>
           ) : (
             /* Empty State */
-            <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 max-w-xl mx-auto shadow-sm">
-              <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-4 border border-blue-100">
+            <div className="text-center py-14 px-6 bg-white rounded-2xl border border-gray-200 max-w-lg mx-auto shadow-xs">
+              <div className="w-14 h-14 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-4 border border-blue-100">
                 <FaStethoscope />
               </div>
               <h3 className="text-lg font-bold text-gray-900 mb-1">
                 No Doctors Found
               </h3>
               <p className="text-gray-500 text-sm mb-6 max-w-sm mx-auto">
-                We couldn't find any doctor matching your search. Try resetting your search filters.
+                We couldn&apos;t find any doctor matching your search. Try resetting your filters.
               </p>
               <button
+                type="button"
                 onClick={clearFilters}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm px-6 py-2.5 rounded-lg shadow-sm transition-colors"
+                className="cc-btn-lift bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-6 py-2.5 min-h-[44px] rounded-xl shadow-xs"
               >
                 Reset Filters
               </button>
@@ -403,32 +538,33 @@ const OurDoctors = () => {
         </div>
       </section>
 
-      {/* Bottom CTA Banner (Aligned with Homepage) */}
-      <section className="py-12 max-w-6xl mx-auto px-6">
-        <div className="bg-blue-600 rounded-2xl flex flex-row md:flex-col items-center justify-between p-10 relative overflow-hidden shadow-lg">
-          {/* Background decorative circles */}
-          <div className="absolute top-0 right-0 -mt-20 -mr-20 w-64 h-64 bg-blue-500 rounded-full opacity-50 blur-3xl" />
-          <div className="absolute bottom-0 left-0 -mb-20 -ml-20 w-64 h-64 bg-blue-700 rounded-full opacity-50 blur-3xl" />
+      {/* Bottom CTA Banner */}
+      <section className="py-10 sm:py-6 max-w-7xl mx-auto px-6 sm:px-4">
+        <div className="bg-blue-600 rounded-2xl flex flex-row md:flex-col items-center justify-between gap-8 md:gap-6 p-10 lg:p-8 sm:p-6 relative overflow-hidden shadow-md">
+          <div className="absolute top-0 right-0 -mt-20 -mr-20 w-64 h-64 bg-blue-500 rounded-full opacity-50 blur-3xl pointer-events-none" />
+          <div className="absolute bottom-0 left-0 -mb-20 -ml-20 w-64 h-64 bg-blue-700 rounded-full opacity-50 blur-3xl pointer-events-none" />
 
-          <div className="flex items-center gap-6 relative z-10 mb-6 md:mb-0">
-            <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center text-blue-600 text-xl shrink-0 shadow-sm">
+          <div className="flex flex-row md:flex-col items-center md:text-center gap-5 sm:gap-3.5 relative z-10">
+            <div className="w-14 h-14 sm:w-12 sm:h-12 rounded-full bg-white flex items-center justify-center text-blue-600 text-xl shrink-0 shadow-xs">
               <BsCalendarDate />
             </div>
             <div>
-              <h3 className="text-2xl md:text-xl font-bold text-white mb-1">
+              <h3 className="text-2xl lg:text-xl font-bold text-white mb-1">
                 Need Help Choosing a Specialist?
               </h3>
-              <p className="text-blue-100 text-sm max-w-lg">
-                Book an appointment directly online or contact our clinic helpline for instant assistance.
+              <p className="text-blue-100 text-sm sm:text-xs max-w-lg">
+                Book an appointment directly online in under a minute and visit a verified clinic near you.
               </p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={() => navigate("/book-appointment")}
-            className="relative z-10 bg-white hover:bg-gray-50 text-blue-600 px-7 py-3 rounded-lg flex items-center gap-2 font-bold transition-transform hover:scale-105 duration-300 whitespace-nowrap shadow-md text-sm"
+            className="t-learn cc-btn-lift relative z-10 bg-white hover:bg-gray-50 text-blue-600 px-7 py-3 min-h-[44px] sm:w-full rounded-xl inline-flex items-center justify-center gap-2 font-bold whitespace-nowrap shadow-md text-sm shrink-0"
           >
-            Book Appointment <FaChevronRight className="text-xs ml-1" />
+            <span>Book Appointment</span>
+            <LearnChevron />
           </button>
         </div>
       </section>

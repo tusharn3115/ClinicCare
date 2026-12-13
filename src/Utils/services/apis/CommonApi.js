@@ -58,6 +58,11 @@ export const getTotalPlatformStatsApi = async () => {
   return res.data;
 };
 
+export const getRecentRatingsApi = async (limit = 9) => {
+  const res = await axiosInstance.get(`/v1/get-recent-ratings?limit=${limit}`);
+  return res.data;
+};
+
 // clinic near by
 export const findAllClinicInMapApi = async () => {
   const res = await axiosInstance.get(`/v1/all-clinic-in-map`);

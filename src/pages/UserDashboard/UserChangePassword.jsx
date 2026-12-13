@@ -81,55 +81,58 @@ const UserChangePassword = () => {
   };
 
   return (
-    <div className="p-6 md:p-10 max-w-4xl">
+    <div className="p-8 lg:p-6 sm:p-4 max-w-5xl w-full mx-auto overflow-x-hidden">
       {/* Top Header */}
-      <div className="mb-8">
-        <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-100 mb-2">
-          <HiOutlineSparkles className="text-blue-600" /> Account Security &amp; Credentials
+      <div className="mb-8 sm:mb-6">
+        <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-100 mb-2.5">
+          <HiOutlineSparkles className="text-blue-600" />
+          <span>Account Security</span>
         </div>
-        <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+        <h1 className="text-3xl sm:text-2xl font-bold text-slate-900 tracking-tight">
           Change Account Password
         </h1>
-        <p className="text-xs md:text-sm text-slate-500 mt-1">
-          Keep your patient portal account secure by choosing a strong, unique password.
+        <p className="text-sm sm:text-xs text-slate-500 mt-1.5">
+          Keep your patient account secure by choosing a strong, unique password.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-        {/* Left: Password Form Card (7 cols) */}
-        <div className="md:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+      <div className="grid grid-cols-12 lg:grid-cols-1 gap-6 items-start">
+        {/* Password Form Card */}
+        <div
+          data-enter
+          className="col-span-7 lg:col-span-1 bg-white rounded-2xl border border-slate-200/90 p-7 sm:p-4 shadow-xs space-y-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <MdSecurity className="text-blue-600 text-lg" /> Update Password
+              <MdSecurity className="text-blue-600 text-lg" />
+              <span>Update Password</span>
             </h2>
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100">
+            <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100">
               Encrypted
             </span>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             {/* Current Password */}
             <div>
-              <label
-                htmlFor="currentPassword"
-                className="block text-xs font-bold text-slate-700 mb-1.5"
-              >
+              <label htmlFor="currentPassword" className="block text-xs font-bold text-slate-700 mb-1.5">
                 Current Password <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
                 <input
                   type={passwordVisible.oldPassword ? "text" : "password"}
                   id="currentPassword"
                   autoFocus
                   placeholder="Enter current password"
                   {...register("oldPassword")}
-                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                  className="w-full min-h-[44px] pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-[border-color,box-shadow,background-color] duration-150"
                 />
                 <button
                   type="button"
                   onClick={() => togglePasswordVisibility("oldPassword")}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
+                  aria-label={passwordVisible.oldPassword ? "Hide current password" : "Show current password"}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   {passwordVisible.oldPassword ? <FaRegEyeSlash /> : <FaRegEye />}
                 </button>
@@ -138,25 +141,23 @@ const UserChangePassword = () => {
 
             {/* New Password */}
             <div>
-              <label
-                htmlFor="newPassword"
-                className="block text-xs font-bold text-slate-700 mb-1.5"
-              >
+              <label htmlFor="newPassword" className="block text-xs font-bold text-slate-700 mb-1.5">
                 New Password <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <FaKey className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <FaKey className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
                 <input
                   type={passwordVisible.newPassword ? "text" : "password"}
                   id="newPassword"
                   placeholder="Enter new strong password"
                   {...register("newPassword")}
-                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                  className="w-full min-h-[44px] pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-[border-color,box-shadow,background-color] duration-150"
                 />
                 <button
                   type="button"
                   onClick={() => togglePasswordVisibility("newPassword")}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
+                  aria-label={passwordVisible.newPassword ? "Hide new password" : "Show new password"}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   {passwordVisible.newPassword ? <FaRegEyeSlash /> : <FaRegEye />}
                 </button>
@@ -165,65 +166,62 @@ const UserChangePassword = () => {
 
             {/* Confirm New Password */}
             <div>
-              <label
-                htmlFor="confirmPassword"
-                className="block text-xs font-bold text-slate-700 mb-1.5"
-              >
+              <label htmlFor="confirmPassword" className="block text-xs font-bold text-slate-700 mb-1.5">
                 Confirm New Password <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <FaKey className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <FaKey className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
                 <input
                   type={passwordVisible.confirmPassword ? "text" : "password"}
                   id="confirmPassword"
                   placeholder="Re-enter new password"
                   {...register("confirmPassword")}
-                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                  className="w-full min-h-[44px] pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-[border-color,box-shadow,background-color] duration-150"
                 />
                 <button
                   type="button"
                   onClick={() => togglePasswordVisibility("confirmPassword")}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
+                  aria-label={passwordVisible.confirmPassword ? "Hide confirm password" : "Show confirm password"}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   {passwordVisible.confirmPassword ? <FaRegEyeSlash /> : <FaRegEye />}
                 </button>
               </div>
             </div>
 
-            {/* Submit Button */}
             <button
               type="submit"
-              className="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white py-3 px-6 rounded-xl text-xs font-bold shadow-sm hover:shadow-md transition-all cursor-pointer"
+              className="cc-btn-lift w-full min-h-[46px] mt-2 bg-blue-600 hover:bg-blue-700 text-white py-3 px-6 rounded-xl text-sm font-bold shadow-xs hover:shadow-md cursor-pointer"
             >
               Update &amp; Save Password
             </button>
           </form>
         </div>
 
-        {/* Right: Security Guidelines Box (5 cols) */}
-        <div className="md:col-span-5 bg-slate-50 rounded-3xl border border-slate-200/80 p-6 md:p-7 space-y-4">
+        {/* Security Guidelines Box */}
+        <div
+          data-enter="2"
+          className="col-span-5 lg:col-span-1 bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-4 space-y-4"
+        >
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <FaShieldAlt className="text-blue-600" /> Password Guidelines
+            <FaShieldAlt className="text-blue-600" />
+            <span>Password Guidelines</span>
           </h3>
 
           <ul className="space-y-3 text-xs text-slate-600">
-            <li className="flex items-start gap-2">
-              <FaCheckCircle className="text-emerald-600 text-xs flex-shrink-0 mt-0.5" />
+            <li className="flex items-start gap-2.5">
+              <FaCheckCircle className="text-emerald-600 text-xs shrink-0 mt-0.5" />
               <span>Use at least 8 characters with a mix of letters and numbers.</span>
             </li>
-            <li className="flex items-start gap-2">
-              <FaCheckCircle className="text-emerald-600 text-xs flex-shrink-0 mt-0.5" />
+            <li className="flex items-start gap-2.5">
+              <FaCheckCircle className="text-emerald-600 text-xs shrink-0 mt-0.5" />
               <span>Include at least one special character (e.g., @, #, $, !).</span>
             </li>
-            <li className="flex items-start gap-2">
-              <FaCheckCircle className="text-emerald-600 text-xs flex-shrink-0 mt-0.5" />
-              <span>Avoid using common words or birth dates.</span>
+            <li className="flex items-start gap-2.5">
+              <FaCheckCircle className="text-emerald-600 text-xs shrink-0 mt-0.5" />
+              <span>Avoid reusing passwords or personal birth dates.</span>
             </li>
           </ul>
-
-          <div className="pt-3 border-t border-slate-200 text-[11px] text-slate-400 leading-relaxed">
-            Need help recovering an old account? Please contact ClinicCare patient support.
-          </div>
         </div>
       </div>
     </div>

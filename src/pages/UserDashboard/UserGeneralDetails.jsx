@@ -14,7 +14,7 @@ import {
   FaSave,
   FaShieldAlt,
 } from "react-icons/fa";
-import { MdVerified, MdOutlineMedicalInformation, MdOutlineHome } from "react-icons/md";
+import { MdOutlineMedicalInformation, MdOutlineHome } from "react-icons/md";
 import { HiOutlineSparkles } from "react-icons/hi2";
 import { userUpdateValidationSchema } from "../../Utils/services/FormValidation/UserValidation";
 import { showAlert } from "../../redux/Slices/AlertToggleState";
@@ -131,46 +131,51 @@ const UserGeneralDetails = () => {
   }, [getMyUserDetails, setValue]);
 
   return (
-    <div className="p-6 md:p-10 max-w-5xl">
+    <div className="p-8 lg:p-6 sm:p-4 max-w-5xl w-full mx-auto overflow-x-hidden">
       {/* Top Page Header */}
-      <div className="mb-8">
-        <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-100 mb-2">
-          <HiOutlineSparkles className="text-blue-600" /> Patient Account Settings
+      <div className="mb-8 sm:mb-6">
+        <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-100 mb-2.5">
+          <HiOutlineSparkles className="text-blue-600" />
+          <span>Patient Account Settings</span>
         </div>
-        <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+        <h1 className="text-3xl sm:text-2xl font-bold text-slate-900 tracking-tight">
           Personal Profile &amp; Contact Details
         </h1>
-        <p className="text-xs md:text-sm text-slate-500 mt-1">
-          Update your medical profile, emergency contact information, and delivery address.
+        <p className="text-sm sm:text-xs text-slate-500 mt-1.5 leading-relaxed">
+          Update your medical profile, contact information, and residential address.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 sm:space-y-5">
         {/* Section 1: Basic Personal & Medical Demographics */}
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div
+          data-enter
+          className="bg-white rounded-2xl border border-slate-200/90 p-7 sm:p-4 shadow-xs space-y-6 sm:space-y-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <MdOutlineMedicalInformation className="text-blue-600 text-lg" /> Personal &amp; Medical Demographics
+              <MdOutlineMedicalInformation className="text-blue-600 text-lg shrink-0" />
+              <span>Personal &amp; Medical Demographics</span>
             </h2>
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100">
-              Confidential &amp; Encrypted
+            <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-100">
+              Private &amp; Secure
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-1 gap-5 sm:gap-4">
             {/* Full Name */}
             <div>
               <label htmlFor="name" className="block text-xs font-bold text-slate-700 mb-1.5">
                 Full Legal Name <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <FaUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <FaUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
                 <input
                   type="text"
                   id="name"
                   {...register("name")}
-                  placeholder="e.g. Rahul Sharma"
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                  placeholder="Enter your full name"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-[border-color,box-shadow,background-color] duration-150"
                 />
               </div>
             </div>
@@ -181,13 +186,13 @@ const UserGeneralDetails = () => {
                 Email Address <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <FaEnvelope className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <FaEnvelope className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
                 <input
                   type="email"
                   id="email"
                   {...register("email")}
                   placeholder="you@example.com"
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-[border-color,box-shadow,background-color] duration-150"
                 />
               </div>
             </div>
@@ -198,13 +203,13 @@ const UserGeneralDetails = () => {
                 Mobile Number <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <FaPhoneAlt className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <FaPhoneAlt className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
                 <input
                   type="tel"
                   id="mobile"
                   {...register("mobile")}
-                  placeholder="e.g. 9876543210"
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                  placeholder="Enter mobile number"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-[border-color,box-shadow,background-color] duration-150"
                 />
               </div>
             </div>
@@ -215,12 +220,12 @@ const UserGeneralDetails = () => {
                 Date of Birth <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <FaCalendarAlt className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <FaCalendarAlt className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
                 <input
                   type="date"
                   id="dob"
                   {...register("dob")}
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-[border-color,box-shadow,background-color] duration-150"
                 />
               </div>
             </div>
@@ -234,7 +239,7 @@ const UserGeneralDetails = () => {
                 {["male", "female", "other"].map((gen) => (
                   <label
                     key={gen}
-                    className={`text-center py-2.5 px-3 rounded-xl text-xs font-bold capitalize cursor-pointer border transition-all ${
+                    className={`cc-icon-badge text-center py-2.5 px-3 min-h-[44px] flex items-center justify-center rounded-xl text-xs font-bold capitalize cursor-pointer border ${
                       selectedGender === gen
                         ? "bg-blue-600 text-white border-blue-600 shadow-xs"
                         : "bg-slate-50 text-slate-700 hover:bg-slate-100 border-slate-200"
@@ -258,11 +263,11 @@ const UserGeneralDetails = () => {
                 Blood Group <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <FaTint className="absolute left-3.5 top-1/2 -translate-y-1/2 text-rose-500 text-xs" />
+                <FaTint className="absolute left-3.5 top-1/2 -translate-y-1/2 text-rose-500 text-xs pointer-events-none" />
                 <select
                   id="bloodGroup"
                   {...register("bloodGroup")}
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-[border-color,box-shadow,background-color] duration-150 cursor-pointer"
                 >
                   <option value="">Select Blood Group</option>
                   <option value="A+">A+</option>
@@ -280,31 +285,35 @@ const UserGeneralDetails = () => {
         </div>
 
         {/* Section 2: Residential Address & Location */}
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div
+          data-enter="2"
+          className="bg-white rounded-2xl border border-slate-200/90 p-7 sm:p-4 shadow-xs space-y-6 sm:space-y-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <MdOutlineHome className="text-blue-600 text-lg" /> Residential Address &amp; Location
+              <MdOutlineHome className="text-blue-600 text-lg shrink-0" />
+              <span>Residential Address &amp; Location</span>
             </h2>
-            <span className="text-[10px] text-slate-400">
-              Pincode auto-resolves City and State
+            <span className="text-[11px] text-slate-400">
+              Pincode auto-fills City and State
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-3 md:grid-cols-1 gap-5 sm:gap-4">
             {/* Pincode */}
             <div>
               <label htmlFor="pincode" className="block text-xs font-bold text-slate-700 mb-1.5">
                 Postal Pincode <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
-                <FaMapMarkerAlt className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <FaMapMarkerAlt className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
                 <input
                   type="text"
                   id="pincode"
                   {...register("pincode")}
                   onChange={handlePinCodeChange}
-                  placeholder="e.g. 160017"
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
+                  placeholder="Enter 6-digit pincode"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-[border-color,box-shadow,background-color] duration-150"
                 />
               </div>
             </div>
@@ -315,13 +324,13 @@ const UserGeneralDetails = () => {
                 City / District
               </label>
               <div className="relative">
-                <FaCity className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <FaCity className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
                 <input
                   type="text"
                   id="city"
                   {...register("city")}
-                  placeholder="Chandigarh"
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:outline-none"
+                  placeholder="City"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:outline-none"
                 />
               </div>
             </div>
@@ -332,19 +341,19 @@ const UserGeneralDetails = () => {
                 State / Province
               </label>
               <div className="relative">
-                <FaGlobeAmericas className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <FaGlobeAmericas className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
                 <input
                   type="text"
                   id="state"
                   {...register("state")}
-                  placeholder="Chandigarh"
-                  className="w-full pl-9 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium focus:outline-none"
+                  placeholder="State"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Full Street Address */}
-            <div className="md:col-span-3">
+            <div className="col-span-3 md:col-span-1">
               <label htmlFor="address" className="block text-xs font-bold text-slate-700 mb-1.5">
                 Street Address &amp; House / Apartment No. <span className="text-rose-500">*</span>
               </label>
@@ -352,23 +361,23 @@ const UserGeneralDetails = () => {
                 id="address"
                 {...register("address")}
                 rows="3"
-                placeholder="e.g. House No. 452, Sector 17-C, Near Main Market"
-                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors resize-none"
+                placeholder="House / Flat No., Street, Landmark"
+                className="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-[border-color,box-shadow,background-color] duration-150 resize-none"
               />
             </div>
           </div>
         </div>
 
         {/* Action Button Strip */}
-        <div className="flex items-center justify-between pt-2">
-          <div className="flex items-center gap-1.5 text-xs text-slate-400">
-            <FaShieldAlt className="text-emerald-600 text-xs" />
-            <span>Changes are updated in real-time across your medical records.</span>
+        <div className="flex flex-row sm:flex-col items-center sm:items-stretch justify-between gap-4 pt-2">
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <FaShieldAlt className="text-emerald-600 text-xs shrink-0" />
+            <span>Changes update immediately across your medical profile.</span>
           </div>
 
           <button
             type="submit"
-            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-7 py-3 rounded-2xl text-xs font-bold shadow-sm hover:shadow-md transition-all cursor-pointer"
+            className="cc-btn-lift inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-7 py-3 min-h-[46px] sm:w-full rounded-xl text-sm font-bold shadow-xs hover:shadow-md cursor-pointer shrink-0"
           >
             <FaSave className="text-xs" />
             <span>Save Profile Changes</span>

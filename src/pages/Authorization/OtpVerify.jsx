@@ -160,9 +160,9 @@ const OtpVerify = () => {
     : "your registered email";
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-slate-50 font-sans">
-      {/* Left Column */}
-      <div className="hidden lg:flex lg:w-5/12 bg-slate-900 text-white p-12 flex-col justify-between relative overflow-hidden">
+    <div className="min-h-screen flex flex-row lg:flex-col bg-slate-50 font-sans overflow-x-hidden">
+      {/* Left Column (Desktop only) */}
+      <div className="flex lg:hidden w-5/12 xl:w-[45%] bg-slate-900 text-white p-12 xl:p-10 flex-col justify-between relative overflow-hidden shrink-0">
         <div className="absolute top-0 right-0 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -204,43 +204,46 @@ const OtpVerify = () => {
       </div>
 
       {/* Right Column */}
-      <div className="flex-1 flex flex-col justify-between p-6 sm:p-12 lg:p-16">
-        <div className="flex items-center justify-between mb-8">
+      <div className="flex-1 flex flex-col justify-between p-12 xl:p-10 lg:p-8 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-8 sm:mb-6">
           <Link
             to="/auth/login"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-600 bg-white hover:bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200 shadow-xs transition-colors"
+            className="cc-btn-lift inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-600 bg-white hover:bg-slate-100 px-3.5 py-2 min-h-[38px] rounded-xl border border-slate-200 shadow-xs"
           >
             <FaChevronLeft className="text-[10px]" /> Back to Sign In
           </Link>
 
-          <div className="flex items-center gap-1.5 text-xs text-emerald-600 font-bold bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-100">
+          <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-bold bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-100">
             <MdVerifiedUser className="text-sm" />
             <span>Email Verification</span>
           </div>
         </div>
 
-        <div className="max-w-md w-full mx-auto my-auto space-y-6">
+        <div data-enter className="max-w-md w-full mx-auto my-auto space-y-6">
           <div className="text-center space-y-2">
+            <div className="hidden lg:flex justify-center mb-4">
+              <ClinicCareLogo />
+            </div>
             <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mx-auto border border-blue-100 shadow-xs mb-3">
               <FaShieldAlt />
             </div>
 
-            <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-3xl sm:text-2xl font-bold text-slate-900 tracking-tight">
               Verify Your Account
             </h1>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+            <p className="text-sm sm:text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
               We&apos;ve sent a 6-digit confirmation code to{" "}
-              <span className="font-bold text-slate-800">{maskedEmail}</span>. Paste or type your code below.
+              <span className="font-bold text-slate-800">{maskedEmail}</span>.
             </p>
           </div>
 
-          <div className="bg-white p-6 md:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-6">
+          <div className="bg-white p-8 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-6">
             <div>
               <label className="block text-center text-xs font-bold text-slate-700 mb-3 uppercase tracking-wider">
                 Enter 6-Digit Code
               </label>
 
-              <div className="flex justify-center items-center gap-2 sm:gap-3" onPaste={handlePaste}>
+              <div className="flex justify-center items-center gap-2.5 sm:gap-1.5" onPaste={handlePaste}>
                 {otp.map((digit, index) => (
                   <input
                     key={index}
@@ -253,7 +256,7 @@ const OtpVerify = () => {
                     ref={(el) => (inputRefs.current[index] = el)}
                     onChange={(e) => handleOtpChange(e, index)}
                     onKeyDown={(e) => handleKeyDown(e, index)}
-                    className="w-11 h-13 sm:w-12 sm:h-14 text-center text-lg sm:text-xl font-bold bg-slate-50 border border-slate-200 rounded-2xl text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-100 transition-all duration-150 shadow-xs"
+                    className="w-12 h-14 sm:w-10 sm:h-12 text-center text-xl sm:text-lg font-bold bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-100 transition-[border-color,box-shadow,background-color] duration-150"
                   />
                 ))}
               </div>
@@ -262,10 +265,10 @@ const OtpVerify = () => {
             <button
               type="button"
               onClick={submitOtp}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 px-6 rounded-xl text-xs font-bold shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="cc-btn-lift w-full min-h-[46px] bg-blue-600 hover:bg-blue-700 text-white py-3 px-6 rounded-xl text-sm font-bold shadow-xs hover:shadow-md flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Verify &amp; Activate Account</span>
-              <FaArrowRight className="text-[10px]" />
+              <FaArrowRight className="text-xs" />
             </button>
 
             <div className="pt-2 text-center border-t border-slate-100 flex flex-col items-center gap-1.5">

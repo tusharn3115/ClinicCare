@@ -26,6 +26,7 @@ const OtpAndPasswordChange = () => {
   const [reEnterPasswordVisible, setReEnterPasswordVisible] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [otp, setOtp] = useState(new Array(6).fill(""));
+  const [step, setStep] = useState(1); // 1 = enter OTP, 2 = enter new password
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -107,10 +108,20 @@ const OtpAndPasswordChange = () => {
     inputRefs.current[nextFocusIndex]?.focus();
   };
 
+  const handleContinueToPassword = () => {
+    const isOtpValid = otp.every((digit) => digit !== "") && otp.length === 6;
+    if (!isOtpValid) {
+      dispatch(showAlert({ message: "Please enter the complete 6-digit OTP code first", type: "warning" }));
+      return;
+    }
+    setStep(2);
+  };
+
   const onSubmit = async (formData) => {
     const isOtpValid = otp.every((digit) => digit !== "") && otp.length === 6;
 
     if (!isOtpValid) {
+      setStep(1);
       dispatch(showAlert({ message: "Please enter the 6-digit OTP code", type: "warning" }));
       return;
     }
@@ -136,9 +147,13 @@ const OtpAndPasswordChange = () => {
       }, 1500);
     } catch (error) {
       console.error(error);
+      const errMsg = error?.response?.data?.message || "Failed to reset password. Check OTP code.";
+      if (/otp/i.test(errMsg)) {
+        setStep(1);
+      }
       dispatch(
         showAlert({
-          message: error?.response?.data?.message || "Failed to reset password. Check OTP code.",
+          message: errMsg,
           type: "failed",
         })
       );
@@ -179,9 +194,9 @@ const OtpAndPasswordChange = () => {
     : "your registered email";
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-slate-50 font-sans">
-      {/* Left Column */}
-      <div className="hidden lg:flex lg:w-5/12 bg-slate-900 text-white p-12 flex-col justify-between relative overflow-hidden">
+    <div className="min-h-screen flex flex-row lg:flex-col bg-slate-50 font-sans overflow-x-hidden">
+      {/* Left Column (Desktop only) */}
+      <div className="flex lg:hidden w-5/12 xl:w-[45%] bg-slate-900 text-white p-12 xl:p-10 flex-col justify-between relative overflow-hidden shrink-0">
         <div className="absolute top-0 right-0 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -212,129 +227,187 @@ const OtpAndPasswordChange = () => {
       </div>
 
       {/* Right Column */}
-      <div className="flex-1 flex flex-col justify-between p-6 sm:p-12 lg:p-16">
+      <div className="flex-1 flex flex-col justify-between p-12 xl:p-10 lg:p-8 sm:p-5">
         <div className="flex items-center justify-between mb-6">
           <Link
             to="/auth/login"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-600 bg-white hover:bg-slate-100 px-3.5 py-2 rounded-xl border border-slate-200 shadow-xs transition-colors"
+            className="cc-btn-lift inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-600 bg-white hover:bg-slate-100 px-3.5 py-2 min-h-[38px] rounded-xl border border-slate-200 shadow-xs"
           >
             <FaChevronLeft className="text-[10px]" /> Back to Sign In
           </Link>
         </div>
 
-        <div className="max-w-md w-full mx-auto my-auto space-y-6">
+        <div data-enter className="max-w-md w-full mx-auto my-auto space-y-6">
           <div className="text-center space-y-2">
+            <div className="hidden lg:flex justify-center mb-4">
+              <ClinicCareLogo />
+            </div>
             <div className="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mx-auto border border-blue-100 shadow-xs mb-3">
               <MdLockReset />
             </div>
 
-            <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-3xl sm:text-2xl font-bold text-slate-900 tracking-tight">
               Reset Your Password
             </h1>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+            <p className="text-sm sm:text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
               We&apos;ve sent an OTP code to <strong className="text-slate-800">{maskedEmail}</strong>.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="bg-white p-6 md:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
-            {/* OTP Section */}
-            <div>
-              <label className="block text-center text-xs font-bold text-slate-700 mb-2 uppercase tracking-wider">
-                Enter 6-Digit Code
-              </label>
+          <form onSubmit={handleSubmit(onSubmit)} className="bg-white p-8 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-5">
+            {/* Step Indicator */}
+            <div className="flex items-center justify-center gap-2 text-xs font-semibold">
+              <span
+                className={`px-3 py-1 rounded-full border ${
+                  step === 1
+                    ? "bg-blue-600 text-white border-blue-600"
+                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                }`}
+              >
+                {step === 1 ? "1. Enter OTP" : "1. OTP Ready"}
+              </span>
+              <span className="w-6 h-px bg-slate-200" aria-hidden="true" />
+              <span
+                className={`px-3 py-1 rounded-full border ${
+                  step === 2
+                    ? "bg-blue-600 text-white border-blue-600"
+                    : "bg-slate-50 text-slate-400 border-slate-200"
+                }`}
+              >
+                2. New Password
+              </span>
+            </div>
 
-              <div className="flex justify-center items-center gap-2" onPaste={handlePaste}>
-                {otp.map((digit, index) => (
-                  <input
-                    key={index}
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    pattern="\d*"
-                    maxLength={1}
-                    value={digit}
-                    ref={(el) => (inputRefs.current[index] = el)}
-                    onChange={(e) => handleOtpChange(e, index)}
-                    onKeyDown={(e) => handleKeyDown(e, index)}
-                    className="w-10 h-12 sm:w-11 sm:h-13 text-center text-base sm:text-lg font-bold bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-100 transition-colors"
-                  />
-                ))}
+            {step === 1 ? (
+              /* Step 1: OTP Entry Only */
+              <div className="cc-panel-enter space-y-5">
+                <div>
+                  <label className="block text-center text-xs font-bold text-slate-700 mb-3 uppercase tracking-wider">
+                    Enter 6-Digit Code
+                  </label>
+
+                  <div className="flex justify-center items-center gap-2.5 sm:gap-1.5" onPaste={handlePaste}>
+                    {otp.map((digit, index) => (
+                      <input
+                        key={index}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="\d*"
+                        maxLength={1}
+                        value={digit}
+                        ref={(el) => (inputRefs.current[index] = el)}
+                        onChange={(e) => handleOtpChange(e, index)}
+                        onKeyDown={(e) => handleKeyDown(e, index)}
+                        className="w-11 h-12 sm:w-10 sm:h-11 text-center text-lg font-bold bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-100 transition-[border-color,box-shadow,background-color] duration-150"
+                      />
+                    ))}
+                  </div>
+
+                  <div className="mt-3 text-center">
+                    {cooldown === 0 ? (
+                      <button
+                        type="button"
+                        onClick={resendOtp}
+                        className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+                      >
+                        Didn&apos;t receive it? Resend Code
+                      </button>
+                    ) : (
+                      <span className="text-xs text-slate-400">
+                        Resend code in <strong className="text-slate-700">{formatTime(cooldown)}</strong>
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleContinueToPassword}
+                  className="cc-btn-lift w-full min-h-[46px] bg-blue-600 hover:bg-blue-700 text-white py-3 px-6 rounded-xl text-sm font-bold shadow-xs hover:shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>Continue to New Password</span>
+                  <FaArrowRight className="text-xs" />
+                </button>
               </div>
-
-              <div className="mt-2 text-right">
-                {cooldown === 0 ? (
+            ) : (
+              /* Step 2: Set New Password */
+              <div className="cc-panel-enter space-y-4">
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                  <span className="text-slate-600">
+                    OTP Code: <strong className="text-slate-900 tracking-widest">{otp.join("")}</strong>
+                  </span>
                   <button
                     type="button"
-                    onClick={resendOtp}
-                    className="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer"
+                    onClick={() => setStep(1)}
+                    className="font-semibold text-blue-600 hover:text-blue-700 hover:underline cursor-pointer shrink-0"
                   >
-                    Resend Code
+                    Change
                   </button>
-                ) : (
-                  <span className="text-[11px] text-slate-400">
-                    Resend in {formatTime(cooldown)}
-                  </span>
-                )}
-              </div>
-            </div>
+                </div>
 
-            {/* New Password */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                New Password <span className="text-rose-500">*</span>
-              </label>
-              <div className="relative">
-                <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
-                <input
-                  type={passwordVisible ? "text" : "password"}
-                  placeholder="Enter new password"
-                  {...register("password")}
-                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
-                />
+                {/* New Password */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    New Password <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
+                    <input
+                      type={passwordVisible ? "text" : "password"}
+                      placeholder="Enter new password"
+                      autoFocus
+                      {...register("password")}
+                      className="w-full min-h-[44px] pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-[border-color,box-shadow,background-color] duration-150"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setPasswordVisible(!passwordVisible)}
+                      aria-label={passwordVisible ? "Hide password" : "Show password"}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      {passwordVisible ? <FaRegEyeSlash /> : <FaRegEye />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Confirm Password */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    Confirm New Password <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
+                    <input
+                      type={reEnterPasswordVisible ? "text" : "password"}
+                      placeholder="Re-enter new password"
+                      {...register("confirmPassword")}
+                      className="w-full min-h-[44px] pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 focus:bg-white transition-[border-color,box-shadow,background-color] duration-150"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setReEnterPasswordVisible(!reEnterPasswordVisible)}
+                      aria-label={reEnterPasswordVisible ? "Hide password" : "Show password"}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      {reEnterPasswordVisible ? <FaRegEyeSlash /> : <FaRegEye />}
+                    </button>
+                  </div>
+                </div>
+
                 <button
-                  type="button"
-                  onClick={() => setPasswordVisible(!passwordVisible)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
+                  type="submit"
+                  className="cc-btn-lift w-full min-h-[46px] bg-blue-600 hover:bg-blue-700 text-white py-3 px-6 rounded-xl text-sm font-bold shadow-xs hover:shadow-md flex items-center justify-center gap-2 cursor-pointer mt-2"
                 >
-                  {passwordVisible ? <FaRegEyeSlash /> : <FaRegEye />}
+                  <span>Save Password &amp; Login</span>
+                  <FaArrowRight className="text-xs" />
                 </button>
               </div>
-            </div>
-
-            {/* Confirm Password */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Confirm New Password <span className="text-rose-500">*</span>
-              </label>
-              <div className="relative">
-                <FaLock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
-                <input
-                  type={reEnterPasswordVisible ? "text" : "password"}
-                  placeholder="Re-enter new password"
-                  {...register("confirmPassword")}
-                  className="w-full pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 font-medium placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setReEnterPasswordVisible(!reEnterPasswordVisible)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm cursor-pointer"
-                >
-                  {reEnterPasswordVisible ? <FaRegEyeSlash /> : <FaRegEye />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3.5 px-6 rounded-xl text-xs font-bold shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer mt-2"
-            >
-              <span>Save Password &amp; Login</span>
-              <FaArrowRight className="text-[10px]" />
-            </button>
+            )}
           </form>
         </div>
 
-        <div className="text-center text-[11px] text-slate-400 mt-8">
+        <div className="text-center text-xs text-slate-400 mt-8 sm:mt-6">
           &copy; {new Date().getFullYear()} ClinicCare. All rights reserved.
         </div>
       </div>
